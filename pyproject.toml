@@ -5,48 +5,40 @@ description = "Prague 3 news aggregator"
 readme = "README.md"
 authors = [{name = "Honza Javorek", email = "mail@honzajavorek.cz"}]
 license = {text = "AGPL-3.0-only"}
-requires-python = ">=3.13,<3.14"  # because of PyO3
+requires-python = ">=3.15"
 dependencies = [
-    "click",
-    "httpx",
     "beautifulsoup4",
-    "feedgen",
+    "click",
+    "feedparser",
+    "httpx2",
     "mastodon-py",
-    "diskcache",
+    "pydantic",
     "python-slugify",
     "stamina",
-    "pydantic",
-    "feedparser",
-    "crawlee",
-    "jinja2",
 ]
 
 [project.urls]
 repository = "https://github.com/honzajavorek/p3news"
 
 [project.scripts]
-p3news = "p3news.__main__:main"
+p3news = "p3news.cli:main"
 
 [dependency-groups]
 dev = [
-    # "pytest-ruff>=0.4.1",
-    # "pytest>=7.2.1",
-    # "ruff>=0.8.4",
+    "pytest",
+    "ruff",
 ]
 
-# [tool.pytest.ini_options]
-# pythonpath = ["."]
-# testpaths = "tests"
-# norecursedirs = "env venv .git"
-# addopts = "--ff --ruff --ruff-format --cov=fiobank --cov-report=term-missing:skip-covered --cov-context=test"
-# filterwarnings = ["ignore:Using float for money can cause inaccuracies:DeprecationWarning"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["error"]
 
-# [tool.ruff.lint]
-# extend-select = ["I", "UP"]
+[tool.ruff.lint]
+extend-select = ["I", "UP"]
 
-# [tool.ruff.lint.isort]
-# combine-as-imports = true
-# lines-after-imports = 2
+[tool.ruff.lint.isort]
+combine-as-imports = true
+lines-after-imports = 2
 
 [build-system]
 requires = ["uv_build>=0.11.6,<0.14.0"]
