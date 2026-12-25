@@ -17,29 +17,41 @@ concurrency:  # only one concurrent deployment
   cancel-in-progress: false
 
 jobs:
+  # If a source or posting fails, the job fails, but whatever has been built
+  # is still published
   build:
     runs-on: ubuntu-latest
+    outputs:
+      feed: ${{ steps.feed.outcome }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
       - uses: astral-sh/setup-uv@v7
 
-      - name: Run P3news
-        env:
-          MASTODON_ACCESS_TOKEN: ${{ secrets.MASTODON_ACCESS_TOKEN }}
-        run: uv run p3news -o site/p3news.xml
+      - name: Build feed
+        run: uv run --locked --no-dev p3news build -o site/p3news.xml -a articles.json
 
       - name: Setup Pages
+        if: ${{ !cancelled() && hashFiles('site/p3news.xml') != '' }}
         uses: actions/configure-pages@v6
 
-      - name: Upload artifact
+      - name: Upload feed
+        id: feed
+        if: ${{ !cancelled() && hashFiles('site/p3news.xml') != '' }}
         uses: actions/upload-pages-artifact@v5
         with:
           path: ./site
 
+      - name: Post to Mastodon
+        if: ${{ !cancelled() && github.event_name != 'push' && hashFiles('articles.json') != '' }}
+        env:
+          MASTODON_ACCESS_TOKEN: ${{ secrets.MASTODON_ACCESS_TOKEN }}
+        run: uv run --locked --no-dev p3news post -a articles.json
+
   deploy:
     needs: build
+    if: ${{ !cancelled() && needs.build.outputs.feed == 'success' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
