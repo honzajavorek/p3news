@@ -13,6 +13,8 @@ URLS = ["https://zpravy.aktualne.cz/stitky/zizkov/"]
 
 MAX_AGE = timedelta(days=30)
 
+HAS_DATES = True
+
 METADATA_ATTRIBUTE = "data-e-data-layer-trigger-payload-value"
 
 
@@ -34,8 +36,8 @@ def parse_article(card: Tag) -> Article:
         ),
         image_url=parse_image_url(card),
         url=urljoin(URLS[0], card.select_one("h2 a")["href"]),
-        # The page's own tags are full of internal ones, e.g. 'obsah'
-        tags=metadata["crumbs"],
+        # Tags are full of internal ones, e.g. 'obsah', and sections are too general
+        tags=[],
         published_at=prague_midnight(date.fromisoformat(metadata["published"])),
     )
 

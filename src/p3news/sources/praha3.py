@@ -14,6 +14,8 @@ URLS = [f"{BASE_URL}aktualne-z-trojky/zpravy/page:{n}/" for n in range(1, 6)]
 
 MAX_AGE = None
 
+HAS_DATES = True
+
 
 def parse(content: bytes, today: date) -> list[Article]:
     items = select_items(content, ".news-list-item")
