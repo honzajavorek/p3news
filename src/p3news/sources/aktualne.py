@@ -13,8 +13,6 @@ URLS = ["https://zpravy.aktualne.cz/stitky/zizkov/"]
 
 MAX_AGE = timedelta(days=30)
 
-HAS_DATES = True
-
 METADATA_ATTRIBUTE = "data-e-data-layer-trigger-payload-value"
 
 

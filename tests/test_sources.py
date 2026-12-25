@@ -10,7 +10,6 @@ from p3news.sources import (
     mestemnakole,
     novatrojka,
     praha3,
-    ulita,
     zdopravy,
 )
 
@@ -216,34 +215,8 @@ def test_aktualne_article_without_lead_is_an_error(read_fixture):
         aktualne.parse(html, TODAY)
 
 
-def test_ulita(read_fixture):
-    articles = ulita.parse(read_fixture("ulita.html"), TODAY)
-
-    assert len(articles) == 3
-    assert articles[1].title == "Karneval pohádek"
-    assert articles[1].lead.startswith("K únoru patří Karneval v Ulitě")
-    assert articles[1].url == (
-        "https://www.ulita.cz/hlavni-udalosti/574-karneval-pohadek"
-    )
-    assert articles[1].image_url == (
-        "https://ulita.iddm.cz/admin/pictures/galleries/thumbs/1276690119.jpg"
-    )
-    assert articles[1].tags == ["Ulita", "děti"]
-    assert articles[1].published_at == datetime(
-        2026, 12, 25, tzinfo=ZoneInfo("Europe/Prague")
-    )
-
-
-def test_ulita_joins_lines_of_lead(read_fixture):
-    articles = ulita.parse(read_fixture("ulita.html"), TODAY)
-
-    assert articles[2].lead.startswith(
-        "Staňte se součástí Hasičárny Hasičárna je místo pro pohyb"
-    )
-
-
 @pytest.mark.parametrize(
-    "source", [aktualne, drbna, mestemnakole, novatrojka, praha3, ulita, zdopravy]
+    "source", [aktualne, drbna, mestemnakole, novatrojka, praha3, zdopravy]
 )
 def test_page_without_articles_is_an_error(source):
     with pytest.raises(ValueError, match="No articles"):

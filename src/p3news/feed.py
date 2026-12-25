@@ -1,26 +1,14 @@
-from datetime import datetime
 from operator import attrgetter
 from xml.etree import ElementTree as ET
-from zoneinfo import ZoneInfo
 
 from slugify import slugify
 
 from p3news.models import Article, EnclosedImage
-from p3news.sources.rss import parse_entries, parse_published_at
 
-
-FEED_URL = "https://honzajavorek.github.io/p3news/p3news.xml"
 
 NAMESPACE = "http://www.w3.org/2005/Atom"
 
 FEED_ID = "bvRcCoa!d_UeE4WBeZLcG6qnB*!9xP"
-
-
-def parse_published_dates(content: bytes) -> dict[str, datetime]:
-    return {
-        entry.link: parse_published_at(entry).astimezone(ZoneInfo("Europe/Prague"))
-        for entry in parse_entries(content)
-    }
 
 
 def build_feed(articles: list[Article], images: dict[str, EnclosedImage]) -> bytes:

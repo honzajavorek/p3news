@@ -8,8 +8,6 @@ URLS = ["https://zdopravy.cz/feed/"]
 
 MAX_AGE = None
 
-HAS_DATES = True
-
 REQUIRED_TAG = "Praha 3"
 
 INTERNAL_TAG = "seznam"

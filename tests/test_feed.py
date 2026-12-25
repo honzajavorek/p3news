@@ -1,9 +1,8 @@
 from datetime import UTC, datetime
-from zoneinfo import ZoneInfo
 
 import feedparser
 
-from p3news.feed import build_feed, parse_published_dates
+from p3news.feed import build_feed
 from p3news.models import EnclosedImage
 
 
@@ -45,14 +44,3 @@ def test_entry(create_article):
     assert entry.enclosures[0].href == "https://example.com/a.jpg"
     assert entry.enclosures[0].type == "image/webp"
     assert entry.enclosures[0].length == "123"
-
-
-def test_published_dates_survive_round_trip(create_article):
-    midnight = datetime(2026, 12, 25, tzinfo=ZoneInfo("Europe/Prague"))
-    feed = build_feed([create_article("a", published_at=midnight)], {})
-
-    dates = parse_published_dates(feed)
-
-    assert {url: date.isoformat() for url, date in dates.items()} == {
-        "https://example.com/a": "2026-12-25T00:00:00+01:00"
-    }

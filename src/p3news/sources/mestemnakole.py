@@ -12,8 +12,6 @@ URLS = ["https://mestemnakole.cz/tag/praha-3/"]
 
 MAX_AGE = timedelta(days=30)
 
-HAS_DATES = True
-
 MONTHS = {
     "ledna": 1,
     "února": 2,

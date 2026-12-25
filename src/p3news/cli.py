@@ -10,7 +10,7 @@ from mastodon import Mastodon
 from pydantic import TypeAdapter
 
 from p3news.bot import post_articles
-from p3news.feed import FEED_URL, build_feed, parse_published_dates
+from p3news.feed import build_feed
 from p3news.models import Article, EnclosedImage
 from p3news.sources import SOURCES, Source
 from p3news.web import HEADERS, create_client, download, fetch_image_info
@@ -86,23 +86,9 @@ def fetch_articles(
     for url in source.URLS:
         articles.extend(source.parse(download(client, url).content, today))
         time.sleep(wait)
-    if not source.HAS_DATES:
-        first_seen = parse_published_dates(download(client, FEED_URL).content)
-        articles = keep_first_seen(articles, first_seen)
     if source.MAX_AGE is not None:
         articles = keep_recent(articles, today, source.MAX_AGE)
     return articles
-
-
-def keep_first_seen(
-    articles: list[Article], first_seen: dict[str, datetime]
-) -> list[Article]:
-    return [
-        article.model_copy(
-            update={"published_at": first_seen.get(article.url, article.published_at)}
-        )
-        for article in articles
-    ]
 
 
 def keep_recent(

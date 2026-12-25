@@ -8,32 +8,21 @@ from click.testing import CliRunner
 from pydantic import TypeAdapter
 
 from p3news import cli
-from p3news.feed import FEED_URL, build_feed
 from p3news.models import Article
 from p3news.web import create_client
 
 
 def create_source(
-    url: str,
-    articles: list[Article],
-    max_age: timedelta | None = None,
-    has_dates: bool = True,
+    url: str, articles: list[Article], max_age: timedelta | None = None
 ) -> SimpleNamespace:
     return SimpleNamespace(
-        URLS=[url],
-        MAX_AGE=max_age,
-        HAS_DATES=has_dates,
-        parse=lambda content, today: articles,
+        URLS=[url], MAX_AGE=max_age, parse=lambda content, today: articles
     )
 
 
 @pytest.fixture
-def build(tmp_path, monkeypatch, create_article):
-    published_feed = build_feed([create_article("seen", day=3)], {})
-
+def build(tmp_path, monkeypatch):
     def handler(request: httpx2.Request) -> httpx2.Response:
-        if str(request.url) == FEED_URL:
-            return httpx2.Response(200, content=published_feed)
         return httpx2.Response(404 if request.url.host == "down.example" else 200)
 
     client = create_client(httpx2.MockTransport(handler))
@@ -139,24 +128,3 @@ def test_keep_recent_includes_the_last_day(create_article):
     recent = cli.keep_recent(articles, date(2026, 12, 12), timedelta(days=10))
 
     assert recent == [articles[0]]
-
-
-@pytest.mark.parametrize(
-    ("has_dates", "expected_days"),
-    [(False, {"seen": 3, "new": 25}), (True, {"seen": 25, "new": 25})],
-)
-def test_build_keeps_first_seen_date_if_source_has_no_dates(
-    build, create_article, has_dates, expected_days
-):
-    articles = [create_article("seen", day=25), create_article("new", day=25)]
-
-    result, _, articles_path = build(
-        {"up": create_source("https://up.example", articles, has_dates=has_dates)}
-    )
-
-    assert result.exit_code == 0, result.output
-    built = TypeAdapter(list[Article]).validate_json(articles_path.read_bytes())
-    assert {
-        article.url.removeprefix("https://example.com/"): article.published_at.day
-        for article in built
-    } == expected_days

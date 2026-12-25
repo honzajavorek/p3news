@@ -18,8 +18,6 @@ URLS = [f"{BASE_URL}z-kraje/praha-3.html"]
 
 MAX_AGE = timedelta(days=30)
 
-HAS_DATES = True
-
 
 def parse(content: bytes, today: date) -> list[Article]:
     articles = []
