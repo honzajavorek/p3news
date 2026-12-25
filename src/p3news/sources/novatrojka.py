@@ -8,6 +8,8 @@ from p3news.sources.rss import parse_entries, parse_published_at
 
 URLS = ["https://www.nova-trojka.cz/index.php/feed/"]
 
+MAX_AGE = None
+
 
 def parse(content: bytes, today: date) -> list[Article]:
     return [

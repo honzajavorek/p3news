@@ -6,6 +6,8 @@ from p3news.sources.rss import parse_entries, parse_published_at
 
 URLS = ["https://zdopravy.cz/feed/"]
 
+MAX_AGE = None
+
 REQUIRED_TAG = "Praha 3"
 
 INTERNAL_TAG = "seznam"

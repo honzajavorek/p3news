@@ -1,3 +1,4 @@
+from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace
 
 import feedparser
@@ -11,8 +12,12 @@ from p3news.models import Article
 from p3news.web import create_client
 
 
-def create_source(url: str, articles: list[Article]) -> SimpleNamespace:
-    return SimpleNamespace(URLS=[url], parse=lambda content, today: articles)
+def create_source(
+    url: str, articles: list[Article], max_age: timedelta | None = None
+) -> SimpleNamespace:
+    return SimpleNamespace(
+        URLS=[url], MAX_AGE=max_age, parse=lambda content, today: articles
+    )
 
 
 @pytest.fixture
@@ -95,3 +100,31 @@ def test_post_requires_access_token(tmp_path, monkeypatch):
 
     assert result.exit_code == 2
     assert "--access-token" in result.output
+
+
+@pytest.mark.parametrize(
+    ("max_age", "expected_count"), [(timedelta(days=30), 1), (None, 2)]
+)
+def test_build_applies_max_age_of_source(
+    build, create_article, max_age, expected_count
+):
+    now = datetime.now(UTC)
+    articles = [
+        create_article("new", published_at=now),
+        create_article("old", published_at=now - timedelta(days=40)),
+    ]
+
+    _, feed_path, _ = build(
+        {"up": create_source("https://up.example", articles, max_age)}
+    )
+
+    entries = feedparser.parse(feed_path.read_bytes()).entries
+    assert len(entries) == expected_count
+
+
+def test_keep_recent_includes_the_last_day(create_article):
+    articles = [create_article("a", day=2), create_article("b", day=1)]
+
+    recent = cli.keep_recent(articles, date(2026, 12, 12), timedelta(days=10))
+
+    assert recent == [articles[0]]

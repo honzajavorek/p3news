@@ -1,6 +1,6 @@
 import logging
 import time
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -86,7 +86,19 @@ def fetch_articles(
     for url in source.URLS:
         articles.extend(source.parse(download(client, url).content, today))
         time.sleep(wait)
+    if source.MAX_AGE is not None:
+        articles = keep_recent(articles, today, source.MAX_AGE)
     return articles
+
+
+def keep_recent(
+    articles: list[Article], today: date, max_age: timedelta
+) -> list[Article]:
+    return [
+        article
+        for article in articles
+        if today - article.published_at.date() <= max_age
+    ]
 
 
 def fetch_images(

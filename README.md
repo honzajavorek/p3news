@@ -15,6 +15,6 @@ The project uses [uv](https://docs.astral.sh/uv/).
 - `uv run p3news post` **publicly posts** the oldest article which isn't on Mastodon yet. It reads what `build` saved to `articles.json` and needs `MASTODON_ACCESS_TOKEN`.
 - `uv run pytest`, `uv run ruff check` and `uv run ruff format` test, lint and format the code.
 
-Each source is a module in `src/p3news/sources/` with `URLS` to download and a `parse()` function, registered in `SOURCES`.
+Each source is a module in `src/p3news/sources/` with `URLS` to download, `MAX_AGE` of articles to publish (or `None`), and a `parse()` function, registered in `SOURCES`. Set `MAX_AGE` if the source lists articles going years back, otherwise the bot would post them all, from the oldest.
 
 GitHub Actions run both commands daily. A push to `main` only rebuilds the feed.
