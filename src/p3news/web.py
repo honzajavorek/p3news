@@ -29,7 +29,7 @@ def fetch_image_info(client: httpx2.Client, url: str) -> EnclosedImage:
     # Compressed responses don't have to come with Content-Length
     response = client.head(url, headers={"Accept-Encoding": "identity"})
     response.raise_for_status()
-    return EnclosedImage(
-        media_type=response.headers["Content-Type"],
-        size=int(response.headers["Content-Length"]),
-    )
+    size = response.headers.get("Content-Length")
+    if size is None:
+        size = len(download(client, url).content)
+    return EnclosedImage(media_type=response.headers["Content-Type"], size=int(size))
