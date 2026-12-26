@@ -1,6 +1,6 @@
 # HTML pages with full texts of articles
 
-**Status:** waiting for approval
+**Status:** approved on 2026-12-27
 
 ## Why
 
