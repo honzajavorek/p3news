@@ -103,6 +103,16 @@ def test_headings_survive_on_page_without_article_element(read_fixture):
     ]
 
 
+def test_aktualne_advert_labels_are_dropped():
+    advert = '<div class="advert__name"><p>reklama</p></div>'
+    page = create_page(f"<p>{SENTENCES}</p>{advert}<p>{OTHER_SENTENCES}</p>{advert}")
+
+    content = extract_content(page, aktualne.DROP)
+
+    assert "reklama" not in content.text
+    assert OTHER_SENTENCES in content.text
+
+
 def test_single_paragraph_is_lead(read_fixture):
     content = extract_content(read_fixture("articles/praha3-short.html"), praha3.DROP)
 

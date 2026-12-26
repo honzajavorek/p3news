@@ -105,7 +105,9 @@ def test_build_takes_lead_from_text(build, create_article):
 
 @pytest.mark.parametrize("slug", ["broken", "empty"])
 def test_build_leaves_out_broken_articles(build, create_article, slug):
-    articles = [create_article(slug, lead=None), create_article("a", lead=None)]
+    # A broken image as well, so that fetching it would fail the whole source
+    broken = create_article(slug, lead=None, image_url="https://example.com/broken")
+    articles = [broken, create_article("a", lead=None)]
 
     result, feed_path, articles_path = build(
         {"up": create_source("https://up.example", articles)}
