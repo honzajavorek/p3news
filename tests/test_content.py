@@ -1,7 +1,7 @@
 import pytest
 from bs4 import BeautifulSoup
 
-from p3news.content import extract_content
+from p3news.content import clean, extract_content
 from p3news.sources import aktualne, drbna, mestemnakole, praha3, zdopravy
 
 
@@ -30,56 +30,49 @@ def create_page(body: str) -> bytes:
             praha3,
             "Palác Akropolis hostil 5. prosince",
             "nadílku nedostaly.“",
-            "fotografií",
+            ("fotografií",),
         ),
         (
             "zdopravy",
             zdopravy,
             "Linky se až na jednu výjimku vracejí",
-            None,
-            "Putování městskou džunglí",
+            "od 4. 1. 2027).",
+            ("Putování městskou džunglí", "komentářů"),
         ),
         (
             "drbna",
             drbna,
             "Laserový paprsek, který září z vrcholu",
             "riziko i pro noční hmyz.",
-            "Jak hodnotíte",
-        ),
-        (
-            "drbna",
-            drbna,
-            "Laserový paprsek, který září z vrcholu",
-            None,
-            "Mohutný laserový paprsek naštval",
+            ("Jak hodnotíte", "Mohutný laserový paprsek naštval"),
         ),
         (
             "drbna-poll",
             drbna,
             "Vánoce se blíží a Pražská Drbna",
             None,
-            "Související článek",
+            ("Související článek",),
         ),
         (
             "mestemnakole",
             mestemnakole,
             "Po více než dvou letech stavebních prací",
             "málo pravděpodobné.",
-            "Podpořte nás",
+            ("Podpořte nás",),
         ),
         (
             "aktualne",
             aktualne,
             "Futuristicky působící vysílač",
             "knize Žižkovská věž.",
-            "Nejnovější články",
+            (),
         ),
         (
             "aktualne-lead",
             aktualne,
             "Sláva žižkovských štrúdlů",
             "strudl-zizkov.cz",
-            "preferovaný zdroj",
+            ("preferovaný zdroj", "Nejnovější články", "Video:"),
         ),
     ],
 )
@@ -90,9 +83,24 @@ def test_extract_content(read_fixture, name, source, lead, ending, junk):
     assert content.lead.startswith(lead)
     assert lead not in text
     assert "<h1" not in content.text
-    assert junk not in text
+    for unwanted in junk:
+        assert unwanted not in text
     if ending:
         assert text.endswith(ending)
+
+
+def test_headings_survive_on_page_without_article_element(read_fixture):
+    content = extract_content(
+        read_fixture("articles/mestemnakole.html"), mestemnakole.DROP
+    )
+    soup = BeautifulSoup(content.text, "html.parser")
+
+    assert [heading.get_text().strip() for heading in soup("h3")] == [
+        "Severní část zůstává průjezdná pro kola",
+        'Kompromisní „řezaná" dlažba',
+        "Přibyly stojany, u metra ale zatím chybí",
+        "Na proměnu Vinohradské se stále čeká",
+    ]
 
 
 def test_single_paragraph_is_lead(read_fixture):
@@ -120,46 +128,42 @@ def test_lead_from_listing_is_not_repeated(read_fixture):
     assert extract_content(page, aktualne.DROP, lead=content.lead) == content
 
 
-def test_scripts_and_attributes_are_removed():
-    content = extract_content(
-        create_page(
-            f"<p>{SENTENCES}</p>"
-            f'<p class="x" style="color: red" onclick="alert(1)">{OTHER_SENTENCES}'
-            ' <a href="javascript:alert(2)">Více informací</a></p>'
-            "<script>alert(3)</script>"
+def clean_html(html: str) -> str:
+    return clean(BeautifulSoup(html, "html.parser").find_all(recursive=False)).decode()
+
+
+@pytest.mark.parametrize(
+    ("html", "expected"),
+    [
+        ("<p>a<script>alert(1)</script></p><script>b</script>", "<p>a</p>"),
+        ("<p>a<style>p {}</style></p>", "<p>a</p>"),
+        ('<p class="x" onclick="alert(1)" style="color: red">a</p>', "<p>a</p>"),
+        ('<p><iframe src="https://example.com">a</iframe></p>', "<p>a</p>"),
+        ('<p><del datetime="2026">a</del></p>', "<p>a</p>"),
+        ('<p><a href="javascript:alert(1)">a</a></p>', "<p>a</p>"),
+        ('<p><a href="data:text/html,x">a</a></p>', "<p>a</p>"),
+        ('<p><a href="/relative">a</a></p>', "<p>a</p>"),
+        (
+            '<p><a href="https://example.com" onclick="b()">a</a></p>',
+            '<p><a href="https://example.com">a</a></p>',
         ),
-        [],
-    )
-
-    assert "Více informací" in content.text
-    for junk in ["<script", "onclick", "style", "class", "<a", "javascript", "alert"]:
-        assert junk not in content.text
-
-
-def test_web_link_is_kept():
-    content = extract_content(
-        create_page(
-            f"<p>{SENTENCES}</p>"
-            f'<p>{OTHER_SENTENCES} <a href="https://example.com/x">Odkaz</a></p>'
+        ("<p>a</p><p> <br/></p><h2></h2><ul><li> </li></ul>", "<p>a</p>"),
+        (
+            (
+                "<table><tr><th></th><th>a</th></tr><tr><td></td><td>b</td></tr>"
+                "<tr><td></td><td></td></tr></table>"
+            ),
+            "<table><tr><th></th><th>a</th></tr><tr><td></td><td>b</td></tr></table>",
         ),
-        [],
-    )
+    ],
+)
+def test_clean(html, expected):
+    assert clean_html(html) == expected
 
-    assert '<a href="https://example.com/x">Odkaz</a>' in content.text
 
-
-def test_unknown_tag_is_unwrapped():
-    content = extract_content(
-        create_page(
-            f"<p>{SENTENCES}</p>"
-            f'<p>{OTHER_SENTENCES} <a&nbsp; href="https://example.com">Text</a></p>'
-        ),
-        [],
-    )
-
-    assert "Text" in content.text
-    assert "href" not in content.text
-    assert "<a" not in content.text
+def test_clean_nothing_left_is_an_error():
+    with pytest.raises(ValueError, match="No text"):
+        clean_html("<p> </p><script>a</script>")
 
 
 def test_structure_is_kept():

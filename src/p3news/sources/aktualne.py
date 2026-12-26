@@ -18,6 +18,11 @@ DROP = [
     '//*[contains(@class, "e-web-aktualne-articles-card")]',
     '//*[contains(@class, "e-web-aktualne-newsletters-box")]',
     '//*[contains(@class, "google-preferred-source-bar")]',
+    # Headings of videos, which don't get to the text
+    (
+        "//h2[following-sibling::*[1]"
+        '[.//*[contains(@class, "e-tiptap-node-contents-video")]]]'
+    ),
 ]
 
 METADATA_ATTRIBUTE = "data-e-data-layer-trigger-payload-value"

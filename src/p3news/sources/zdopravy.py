@@ -8,7 +8,10 @@ URLS = ["https://zdopravy.cz/feed/"]
 
 MAX_AGE = None
 
-DROP = ['//blockquote[contains(@class, "wp-embedded-content")]']
+DROP = [
+    '//blockquote[contains(@class, "wp-embedded-content")]',
+    '//a[contains(@href, "?comments=")]',
+]
 
 REQUIRED_TAG = "Praha 3"
 

@@ -4,6 +4,7 @@ from typing import NamedTuple
 
 import trafilatura
 from bs4 import BeautifulSoup, NavigableString, Tag
+from lxml.html import HtmlElement
 
 
 # Table cells aren't here, dropping an empty one would shift the columns
@@ -22,8 +23,11 @@ def extract_content(
     page: bytes, drop: Sequence[str], lead: str | None = None
 ) -> Content:
     """Extract the lead as plain text and the rest of the article as simple HTML"""
+    tree = trafilatura.load_html(page)
+    if tree is None:
+        raise ValueError("No text on the page")
     html = trafilatura.extract(
-        page,
+        wrap_in_article(tree),
         output_format="html",
         include_comments=False,
         include_formatting=True,
@@ -44,6 +48,17 @@ def extract_content(
     elif paragraph and get_plain_text(paragraph) == " ".join(lead.split()):
         paragraph.decompose()
     return Content(lead=lead, text=text.decode().strip())
+
+
+def wrap_in_article(tree: HtmlElement) -> HtmlElement:
+    """Mark the body as the article if the page doesn't say where its content is"""
+    # Without it trafilatura only salvages paragraphs and headings get lost
+    body = tree.find("body")
+    if body is not None and not tree.xpath("//article | //main"):
+        article = body.makeelement("article")
+        article.extend(list(body))
+        body.append(article)
+    return tree
 
 
 def remove_title(body: Tag) -> list[Tag]:
