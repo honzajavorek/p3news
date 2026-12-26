@@ -13,6 +13,8 @@ from p3news.sources import (
 
 
 class Source(Protocol):
+    NAME: str
+
     URLS: Sequence[str]
 
     # Listings can go years back and the bot posts the oldest articles first

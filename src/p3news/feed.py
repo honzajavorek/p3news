@@ -2,7 +2,7 @@ from xml.etree import ElementTree as ET
 
 from slugify import slugify
 
-from p3news.models import Article, EnclosedImage, newest_first
+from p3news.models import EnclosedImage, Story, newest_first
 
 
 NAMESPACE = "http://www.w3.org/2005/Atom"
@@ -10,42 +10,40 @@ NAMESPACE = "http://www.w3.org/2005/Atom"
 FEED_ID = "bvRcCoa!d_UeE4WBeZLcG6qnB*!9xP"
 
 
-def build_feed(articles: list[Article], images: dict[str, EnclosedImage]) -> bytes:
-    articles = newest_first(articles)
+def build_feed(stories: list[Story], images: dict[str, EnclosedImage]) -> bytes:
+    stories = newest_first(stories)
 
     feed = ET.Element("feed", {"xmlns": NAMESPACE, "xml:lang": "cs"})
     add_text(feed, "id", FEED_ID)
     add_text(feed, "title", "P3news")
-    add_text(feed, "updated", articles[0].published_at.isoformat())
+    add_text(feed, "updated", stories[0].published_at.isoformat())
     author = ET.SubElement(feed, "author")
     add_text(author, "name", "Honza Javorek")
     add_text(author, "email", "mail@honzajavorek.cz")
     add_link(feed, "alternate", "https://github.com/honzajavorek/p3news")
-    for article in articles:
-        add_entry(feed, article, images)
+    for story in stories:
+        add_entry(feed, story, images)
     return ET.tostring(feed, encoding="utf-8", xml_declaration=True)
 
 
-def add_entry(
-    feed: ET.Element, article: Article, images: dict[str, EnclosedImage]
-) -> None:
+def add_entry(feed: ET.Element, story: Story, images: dict[str, EnclosedImage]) -> None:
     entry = ET.SubElement(feed, "entry")
-    add_text(entry, "id", article.url)
-    add_text(entry, "title", article.title)
-    add_text(entry, "updated", article.published_at.isoformat())
-    add_text(entry, "published", article.published_at.isoformat())
-    add_text(entry, "summary", article.lead)
-    add_link(entry, "alternate", article.url)
-    if article.image_url:
-        image = images[article.image_url]
+    add_text(entry, "id", story.url)
+    add_text(entry, "title", story.title)
+    add_text(entry, "updated", story.published_at.isoformat())
+    add_text(entry, "published", story.published_at.isoformat())
+    add_text(entry, "summary", story.lead)
+    add_link(entry, "alternate", story.url)
+    if story.image_url:
+        image = images[story.image_url]
         add_link(
             entry,
             "enclosure",
-            article.image_url,
+            story.image_url,
             type=image.media_type,
             length=str(image.size),
         )
-    for tag in article.tags:
+    for tag in story.tags:
         ET.SubElement(entry, "category", {"term": slugify(tag), "label": tag})
 
 

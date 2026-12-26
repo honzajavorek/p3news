@@ -12,4 +12,4 @@ Added and removed again on 2026-12-25:
 
 Disabled on 2026-12-27, but the code is still there:
 
-- **nova-trojka.cz** (family centre): the scraper in `src/p3news/sources/novatrojka.py` works, to enable it, add it back to `SOURCES`. When trying to extract full texts of articles, one of its four articles ("Naše herna je uzavřena…") gave only the site's boilerplate.
+- **nova-trojka.cz** (family centre): the scraper in `src/p3news/sources/novatrojka.py` works (it no longer parses leads, they come from the texts), to enable it, add it back to `SOURCES`. When trying to extract full texts of articles, one of its four articles ("Naše herna je uzavřena…") gave only the site's boilerplate.

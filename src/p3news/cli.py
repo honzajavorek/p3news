@@ -9,9 +9,11 @@ from mastodon import Mastodon
 from pydantic import TypeAdapter
 
 from p3news.bot import post_articles
+from p3news.content import Content, extract_content
 from p3news.dates import PRAGUE
 from p3news.feed import build_feed
-from p3news.models import Article, EnclosedImage
+from p3news.models import Article, EnclosedImage, Story
+from p3news.pages import article_path, render_article, render_index
 from p3news.sources import SOURCES, Source
 from p3news.web import HEADERS, create_client, download, fetch_image_info
 
@@ -19,6 +21,7 @@ from p3news.web import HEADERS, create_client, download, fetch_image_info
 logger = logging.getLogger(__name__)
 
 ARTICLES = TypeAdapter(list[Article])
+STORIES = TypeAdapter(list[Story])
 
 articles_option = click.option(
     "-a",
@@ -49,33 +52,42 @@ def main():
 @articles_option
 @click.option("-w", "--wait", default=1, type=float, help="Seconds between requests")
 def build(feed_path: Path, articles_path: Path, wait: float):
-    """Fetch articles and write the feed, without posting anything"""
+    """Fetch articles and write the feed and the website, without posting anything"""
     today = datetime.now(PRAGUE).date()
-    articles: list[Article] = []
+    stories: list[Story] = []
     images: dict[str, EnclosedImage] = {}
-    failed = []
+    failed_sources = []
+    failed_articles = []
     with create_client() as client:
         for name, source in SOURCES.items():
             logger.info(f"Fetching {name}")
             try:
-                source_articles = fetch_articles(client, source, today, wait)
-                source_images = fetch_images(client, source_articles, wait)
+                articles = fetch_articles(client, source, today, wait)
+                source_stories, broken = fetch_stories(client, source, articles, wait)
+                source_images = fetch_images(client, source_stories, wait)
             except Exception:  # one broken source mustn't stop the others
                 logger.exception(f"Source {name} failed")
-                failed.append(name)
+                failed_sources.append(name)
             else:
-                logger.info(f"Found {len(source_articles)} articles")
-                articles.extend(source_articles)
+                logger.info(f"Found {len(source_stories)} articles")
+                stories.extend(source_stories)
                 images.update(source_images)
+                failed_articles.extend(broken)
 
-    if articles:
+    if stories:
         feed_path.parent.mkdir(parents=True, exist_ok=True)
-        feed_path.write_bytes(build_feed(articles, images))
-        articles_path.write_bytes(ARTICLES.dump_json(articles, indent=2))
-        logger.info(f"Wrote {len(articles)} articles to {feed_path}")
-    if failed:
-        raise click.ClickException(f"Failed sources: {', '.join(failed)}")
-    if not articles:
+        feed_path.write_bytes(build_feed(stories, images))
+        write_pages(feed_path.parent, stories)
+        articles_path.write_bytes(STORIES.dump_json(stories, indent=2))
+        logger.info(f"Wrote {len(stories)} articles to {feed_path}")
+    errors = []
+    if failed_sources:
+        errors.append(f"Failed sources: {', '.join(failed_sources)}")
+    if failed_articles:
+        errors.append(f"Failed articles: {', '.join(failed_articles)}")
+    if errors:
+        raise click.ClickException("; ".join(errors))
+    if not stories:
         raise click.ClickException("No articles found")
 
 
@@ -99,6 +111,43 @@ def keep_recent(
         for article in articles
         if today - article.published_at.date() <= max_age
     ]
+
+
+def fetch_stories(
+    client: httpx2.Client, source: Source, articles: list[Article], wait: float
+) -> tuple[list[Story], list[str]]:
+    """Fetch texts of articles, returning also URLs of those which failed"""
+    stories = []
+    failed = []
+    for article in articles:
+        try:
+            page = download(client, article.url).content
+            content = extract_content(page, source.DROP, article.lead)
+        except Exception:  # one broken article mustn't stop the others
+            logger.exception(f"Article {article.url} failed")
+            failed.append(article.url)
+        else:
+            stories.append(create_story(article, content, source.NAME))
+        time.sleep(wait)
+    return stories, failed
+
+
+def create_story(article: Article, content: Content, source_name: str) -> Story:
+    return Story(
+        **article.model_dump(exclude={"lead"}),
+        lead=content.lead,
+        text=content.text,
+        source_name=source_name,
+    )
+
+
+def write_pages(site_path: Path, stories: list[Story]) -> None:
+    index_path = site_path / "index.html"
+    index_path.write_text(render_index(stories), encoding="utf-8")
+    for story in stories:
+        path = site_path / article_path(story)
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(render_article(story), encoding="utf-8")
 
 
 def fetch_images(

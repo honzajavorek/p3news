@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace
 
@@ -8,7 +9,7 @@ from click.testing import CliRunner
 from pydantic import TypeAdapter
 
 from p3news import cli
-from p3news.models import Article
+from p3news.models import Article, Story
 from p3news.web import create_client
 
 
@@ -16,14 +17,36 @@ def create_source(
     url: str, articles: list[Article], max_age: timedelta | None = None
 ) -> SimpleNamespace:
     return SimpleNamespace(
-        URLS=[url], MAX_AGE=max_age, parse=lambda content, today: articles
+        NAME="Up",
+        URLS=[url],
+        MAX_AGE=max_age,
+        DROP=[],
+        parse=lambda content, today: articles,
     )
+
+
+FIRST_PARAGRAPH = (
+    "Radnice v úterý oznámila, že opraví chodníky v ulicích kolem náměstí."
+    " Práce začnou na jaře a potrvají do konce léta."
+)
+SECOND_PARAGRAPH = (
+    "Obyvatelé okolních domů se o uzavírkách dozvědí z letáků ve vchodech."
+    " Tramvaje budou po celou dobu jezdit bez omezení."
+)
+ARTICLE_PAGE = (
+    f"<html><body><article><h1>Title</h1><p>{FIRST_PARAGRAPH}</p>"
+    f"<p>{SECOND_PARAGRAPH}</p></article></body></html>"
+)
 
 
 @pytest.fixture
 def build(tmp_path, monkeypatch):
     def handler(request: httpx2.Request) -> httpx2.Response:
-        return httpx2.Response(404 if request.url.host == "down.example" else 200)
+        if request.url.host == "down.example" or request.url.path == "/broken":
+            return httpx2.Response(404)
+        if request.url.path == "/empty":
+            return httpx2.Response(200, html="<html><body></body></html>")
+        return httpx2.Response(200, html=ARTICLE_PAGE)
 
     client = create_client(httpx2.MockTransport(handler))
     monkeypatch.setattr(cli, "create_client", lambda: client)
@@ -50,9 +73,66 @@ def test_build_writes_feed_and_articles(build, create_article):
 
     assert result.exit_code == 0, result.output
     assert len(feedparser.parse(feed_path.read_bytes()).entries) == 1
-    assert TypeAdapter(list[Article]).validate_json(articles_path.read_bytes()) == [
-        article
-    ]
+    [story] = TypeAdapter(list[Story]).validate_json(articles_path.read_bytes())
+    assert (story.url, story.source_name) == (article.url, "Up")
+    assert SECOND_PARAGRAPH in story.text
+
+
+def test_build_writes_pages(build, create_article):
+    result, feed_path, _ = build(
+        {"up": create_source("https://up.example", [create_article()])}
+    )
+
+    assert result.exit_code == 0, result.output
+    index = (feed_path.parent / "index.html").read_text(encoding="utf-8")
+    [link] = re.findall(r'href="(articles/[^"]+)"', index)
+    page = (feed_path.parent / link).read_text(encoding="utf-8")
+    assert SECOND_PARAGRAPH in page
+
+
+def test_build_takes_lead_from_text(build, create_article):
+    article = create_article(lead=None)
+
+    _, feed_path, articles_path = build(
+        {"up": create_source("https://up.example", [article])}
+    )
+
+    [entry] = feedparser.parse(feed_path.read_bytes()).entries
+    assert entry.summary == FIRST_PARAGRAPH
+    [story] = TypeAdapter(list[Story]).validate_json(articles_path.read_bytes())
+    assert story.lead == FIRST_PARAGRAPH
+
+
+@pytest.mark.parametrize("slug", ["broken", "empty"])
+def test_build_leaves_out_broken_articles(build, create_article, slug):
+    articles = [create_article(slug, lead=None), create_article("a", lead=None)]
+
+    result, feed_path, articles_path = build(
+        {"up": create_source("https://up.example", articles)}
+    )
+
+    assert result.exit_code == 1
+    assert f"Failed articles: https://example.com/{slug}" in result.output
+    [entry] = feedparser.parse(feed_path.read_bytes()).entries
+    assert entry.link == "https://example.com/a"
+    index = (feed_path.parent / "index.html").read_text(encoding="utf-8")
+    assert "Title a" in index
+    assert f"Title {slug}" not in index
+    [story] = TypeAdapter(list[Story]).validate_json(articles_path.read_bytes())
+    assert story.url == "https://example.com/a"
+
+
+def test_build_writes_nothing_when_all_articles_fail(build, create_article):
+    result, feed_path, articles_path = build(
+        {"up": create_source("https://up.example", [create_article("broken")])}
+    )
+
+    assert result.exit_code == 1
+    assert "Failed articles: https://example.com/broken" in result.output
+    assert "No articles found" not in result.output
+    assert not feed_path.exists()
+    assert not (feed_path.parent / "index.html").exists()
+    assert not articles_path.exists()
 
 
 def test_build_publishes_other_sources_when_one_fails(build, create_article):

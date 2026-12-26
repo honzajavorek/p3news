@@ -6,16 +6,16 @@ from p3news.feed import build_feed
 from p3news.models import EnclosedImage
 
 
-def test_newest_article_is_first(create_article):
-    articles = [create_article("a", 1), create_article("c", 3), create_article("b", 2)]
+def test_newest_article_is_first(create_story):
+    articles = [create_story("a", 1), create_story("c", 3), create_story("b", 2)]
 
     feed = feedparser.parse(build_feed(articles, {}))
 
     assert [entry.title for entry in feed.entries] == ["Title c", "Title b", "Title a"]
 
 
-def test_updated_dates_come_from_articles(create_article):
-    articles = [create_article("a", 1), create_article("b", 2)]
+def test_updated_dates_come_from_articles(create_story):
+    articles = [create_story("a", 1), create_story("b", 2)]
 
     feed = feedparser.parse(build_feed(articles, {}))
 
@@ -26,8 +26,8 @@ def test_updated_dates_come_from_articles(create_article):
     assert feed.feed.updated == "2026-12-02T00:00:00+00:00"
 
 
-def test_entry(create_article):
-    article = create_article(
+def test_entry(create_story):
+    article = create_story(
         tags=["Názory zastupitelů"], image_url="https://example.com/a.jpg"
     )
     image = EnclosedImage(media_type="image/webp", size=123)

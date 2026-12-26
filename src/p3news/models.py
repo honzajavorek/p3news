@@ -6,7 +6,7 @@ from pydantic import BaseModel
 
 class Article(BaseModel):
     title: str
-    lead: str
+    lead: str | None = None
     image_url: str | None = None
     url: str
     tags: list[str]

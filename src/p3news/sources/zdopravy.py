@@ -4,6 +4,8 @@ from p3news.models import Article
 from p3news.sources.rss import parse_entries, parse_published_at
 
 
+NAME = "Zdopravy.cz"
+
 URLS = ["https://zdopravy.cz/feed/"]
 
 MAX_AGE = None
@@ -22,7 +24,6 @@ def parse(content: bytes, today: date) -> list[Article]:
     articles = [
         Article(
             title=entry.title,
-            lead=entry.summary.strip(),
             url=entry.link,
             tags=[tag.term for tag in entry.tags if tag.term != INTERNAL_TAG],
             published_at=parse_published_at(entry),

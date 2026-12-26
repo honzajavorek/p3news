@@ -9,6 +9,8 @@ from p3news.sources.dates import prague_midnight
 from p3news.sources.html import select_items
 
 
+NAME = "Aktuálně.cz"
+
 URLS = ["https://zpravy.aktualne.cz/stitky/zizkov/"]
 
 MAX_AGE = timedelta(days=30)
@@ -40,7 +42,7 @@ def parse_article(card: Tag) -> Article:
     return Article(
         title=metadata["title"],
         lead=(
-            ""  # galleries don't have any
+            None  # galleries don't have any
             if metadata["type"] == "gallery"
             else card.select_one("p[class*=__perex]").text.strip()
         ),

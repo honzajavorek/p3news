@@ -14,6 +14,8 @@ logger = logging.getLogger(__name__)
 
 BASE_URL = "https://prazska.drbna.cz/"
 
+NAME = "Pražská Drbna"
+
 URLS = [f"{BASE_URL}z-kraje/praha-3.html"]
 
 MAX_AGE = timedelta(days=30)
@@ -40,7 +42,6 @@ def parse(content: bytes, today: date) -> list[Article]:
 def parse_article(item: Tag, date_text: str) -> Article:
     return Article(
         title=item.h3.text.strip(),
-        lead=item.p.text.strip(),
         image_url=urljoin(BASE_URL, item.img["src"]),
         url=urljoin(BASE_URL, item.a["href"]),
         tags=[item.select_one(".badge").text.strip()],

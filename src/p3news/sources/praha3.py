@@ -10,6 +10,8 @@ from p3news.sources.html import select_items
 
 BASE_URL = "https://www.praha3.cz/"
 
+NAME = "Praha 3"
+
 URLS = [f"{BASE_URL}aktualne-z-trojky/zpravy/page:{n}/" for n in range(1, 6)]
 
 MAX_AGE = None
@@ -26,7 +28,6 @@ def parse_article(item: Tag, today: date) -> Article:
     image = item.select_one(".item-image img")
     return Article(
         title=item.select_one(".item-text h3").text.strip(),
-        lead=item.select_one(".item-text p").text.strip(),
         image_url=urljoin(BASE_URL, image.get("data-lazyload", image.get("src"))),
         url=urljoin(BASE_URL, item.select_one(".item-link")["href"]),
         tags=[tag.text.strip() for tag in item.select(".item-tags .tag")],

@@ -26,7 +26,6 @@ def test_praha3(read_fixture):
         "Popeláři v Praze budou pracovat i\xa0během Vánoc."
         " Svoz tříděného odpadu místy posílí"
     )
-    assert articles[0].lead.startswith("Pražské služby zajistí ve spolupráci")
     assert articles[0].url == (
         "https://www.praha3.cz/aktualne-z-trojky/zpravy/popelari-v-praze-budou"
         "-pracovat-i-behem-vanoc-svoz-trideneho-odpadu-misty-posili-n847190.htm"
@@ -56,9 +55,6 @@ def test_zdopravy_keeps_only_praha3_articles(read_fixture):
         "https://zdopravy.cz/dustojne-zastavky-ukaznena-auta-na-zizkove-konci"
         "-posledni-letosni-velka-modernizace-tramvajove-trati-312525/"
     )
-    assert articles[0].lead == (
-        "Linky se až na jednu výjimku vracejí do svých původních tras."
-    )
     assert articles[0].published_at == datetime(2026, 12, 18, 11, 15, 44, tzinfo=UTC)
 
 
@@ -78,9 +74,6 @@ def test_novatrojka(read_fixture):
 
     assert len(articles) == 4
     assert articles[3].title == "Smyslozem aneb Svět pod lupou – 22. ledna"
-    assert articles[3].lead == (
-        "Přijďte s námi prožít báječné odpoledne na planetě Smyslozemi!"
-    )
     assert articles[3].url == (
         "https://www.nova-trojka.cz/index.php/2026/10/06/smyslozem-svet-pod-lupou/"
     )
@@ -92,12 +85,6 @@ def test_novatrojka_is_disabled():
     assert novatrojka not in SOURCES.values()
 
 
-def test_novatrojka_skips_empty_paragraphs(read_fixture):
-    articles = novatrojka.parse(read_fixture("novatrojka.xml"), TODAY)
-
-    assert all(article.lead for article in articles)
-
-
 def test_mestemnakole(read_fixture):
     articles = mestemnakole.parse(read_fixture("mestemnakole.html"), TODAY)
 
@@ -105,7 +92,6 @@ def test_mestemnakole(read_fixture):
     assert article.title == (
         "Rekonstrukce náměstí Jiřího z Poděbrad je hotová. Co přinesla cyklodopravě?"
     )
-    assert article.lead.startswith("Po více než dvou letech stavebních prací")
     assert article.url == (
         "https://mestemnakole.cz/2026/06/rekonstrukce-namesti-jiriho-z-podebrad"
         "-je-hotova-co-prinesla-cyklodoprave/"
@@ -139,7 +125,6 @@ def test_drbna(read_fixture):
     articles = drbna.parse(read_fixture("drbna.html"), TODAY)
 
     assert articles[0].title == "Paprsek Žižkovské věže po kritice přes svátky vypnou"
-    assert articles[0].lead.startswith("Laserový paprsek, který září z vrcholu")
     assert articles[0].url == (
         "https://prazska.drbna.cz/spolecnost/909409-paprsek-zizkovske-veze"
         "-po-kritice-pres-svatky-vypnou.html"
@@ -210,7 +195,7 @@ def test_aktualne_gallery_has_no_lead(read_fixture):
     articles = aktualne.parse(read_fixture("aktualne.html"), TODAY)
 
     assert articles[1].title.startswith("Na drahé zákusky si nepotrpí")
-    assert articles[1].lead == ""
+    assert articles[1].lead is None
 
 
 def test_aktualne_article_without_lead_is_an_error(read_fixture):
