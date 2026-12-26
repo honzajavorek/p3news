@@ -7,7 +7,6 @@ from p3news.sources import (
     aktualne,
     drbna,
     mestemnakole,
-    novatrojka,
     praha3,
     zdopravy,
 )
@@ -24,7 +23,7 @@ class Source(Protocol):
 
 SOURCES: dict[str, Source] = {
     "praha3": praha3,
-    "novatrojka": novatrojka,
+    # novatrojka is disabled, see docs/issues/more-sources.md
     "zdopravy": zdopravy,
     "mestemnakole": mestemnakole,
     "drbna": drbna,

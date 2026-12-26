@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from p3news.sources import (
+    SOURCES,
     aktualne,
     drbna,
     mestemnakole,
@@ -85,6 +86,10 @@ def test_novatrojka(read_fixture):
     )
     assert articles[3].tags == ["Nová Trojka", "rodina"]
     assert articles[3].published_at.date() == date(2026, 10, 6)
+
+
+def test_novatrojka_is_disabled():
+    assert novatrojka not in SOURCES.values()
 
 
 def test_novatrojka_skips_empty_paragraphs(read_fixture):
