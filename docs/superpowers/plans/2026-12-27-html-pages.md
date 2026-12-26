@@ -19,7 +19,7 @@
 - The lead is the first paragraph of the text and is removed from the text. Only Aktuálně.cz parses the lead from the listing.
 - An article which can't be downloaded or has no text is left out of everything, the rest is published, and the job fails at the end.
 - Functions either compute or do I/O. Parse strictly, raise on anything unexpected. A docstring with a single sentence has no period at the end.
-- The website is private for now: don't link it from `README.md`.
+- `README.md` links the website.
 - Never run `p3news post`, it posts publicly.
 
 ## Review Focus
@@ -255,7 +255,7 @@ DROP = []
   - `build_feed` takes `list[Story]`, its tests use `create_story`.
   - The final error joins what applies with `; `: `Failed sources: a, b` and `Failed articles: url, url`. Only if nothing failed and there are no articles, it stays `No articles found`.
 
-- [ ] **Step 5: Update the docs.** `README.md`: `build` also writes the website to `site/`, and it's hidden from search engines; a source module also has `NAME` and `DROP`, and sets `lead` only if the text of the article doesn't start with it. Don't link the website. `more-sources.md`: the scraper of Nová Trojka no longer parses leads.
+- [ ] **Step 5: Update the docs.** `README.md`: add `[Website](https://honzajavorek.github.io/p3news/)` to the list of outputs at the top; `build` also writes the website to `site/`, and its pages tell search engines not to index them; a source module also has `NAME` and `DROP`, and sets `lead` only if the text of the article doesn't start with it. `more-sources.md`: the scraper of Nová Trojka no longer parses leads.
 
 - [ ] **Step 6: Run** `uv run pytest -q`, `uv run ruff check`, `uv run ruff format --check`. Expected: all pass.
 
