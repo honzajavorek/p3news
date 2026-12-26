@@ -2,7 +2,6 @@ import logging
 import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import click
 import httpx2
@@ -10,6 +9,7 @@ from mastodon import Mastodon
 from pydantic import TypeAdapter
 
 from p3news.bot import post_articles
+from p3news.dates import PRAGUE
 from p3news.feed import build_feed
 from p3news.models import Article, EnclosedImage
 from p3news.sources import SOURCES, Source
@@ -50,7 +50,7 @@ def main():
 @click.option("-w", "--wait", default=1, type=float, help="Seconds between requests")
 def build(feed_path: Path, articles_path: Path, wait: float):
     """Fetch articles and write the feed, without posting anything"""
-    today = datetime.now(ZoneInfo("Europe/Prague")).date()
+    today = datetime.now(PRAGUE).date()
     articles: list[Article] = []
     images: dict[str, EnclosedImage] = {}
     failed = []

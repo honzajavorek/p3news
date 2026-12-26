@@ -1,6 +1,7 @@
 from datetime import date, datetime, time
-from zoneinfo import ZoneInfo
+
+from p3news.dates import PRAGUE
 
 
 def prague_midnight(day: date) -> datetime:
-    return datetime.combine(day, time(), tzinfo=ZoneInfo("Europe/Prague"))
+    return datetime.combine(day, time(), tzinfo=PRAGUE)

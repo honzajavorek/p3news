@@ -1,4 +1,5 @@
 from datetime import datetime
+from operator import attrgetter
 
 from pydantic import BaseModel
 
@@ -18,5 +19,10 @@ class EnclosedImage(BaseModel):
 
 
 class Story(Article):
+    lead: str
     text: str
     source_name: str
+
+
+def newest_first[T: Article](articles: list[T]) -> list[T]:
+    return sorted(articles, key=attrgetter("published_at"), reverse=True)

@@ -1,9 +1,8 @@
-from operator import attrgetter
 from xml.etree import ElementTree as ET
 
 from slugify import slugify
 
-from p3news.models import Article, EnclosedImage
+from p3news.models import Article, EnclosedImage, newest_first
 
 
 NAMESPACE = "http://www.w3.org/2005/Atom"
@@ -12,7 +11,7 @@ FEED_ID = "bvRcCoa!d_UeE4WBeZLcG6qnB*!9xP"
 
 
 def build_feed(articles: list[Article], images: dict[str, EnclosedImage]) -> bytes:
-    articles = sorted(articles, key=attrgetter("published_at"), reverse=True)
+    articles = newest_first(articles)
 
     feed = ET.Element("feed", {"xmlns": NAMESPACE, "xml:lang": "cs"})
     add_text(feed, "id", FEED_ID)

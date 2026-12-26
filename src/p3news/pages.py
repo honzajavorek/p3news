@@ -1,14 +1,12 @@
 import hashlib
 from datetime import datetime
-from zoneinfo import ZoneInfo
 
 from jinja2 import Environment, PackageLoader, StrictUndefined
 from slugify import slugify
 
-from p3news.models import Story
+from p3news.dates import PRAGUE
+from p3news.models import Story, newest_first
 
-
-PRAGUE = ZoneInfo("Europe/Prague")
 
 ENV = Environment(
     loader=PackageLoader("p3news"), autoescape=True, undefined=StrictUndefined
@@ -33,8 +31,7 @@ def article_path(story: Story) -> str:
 
 def render_index(stories: list[Story]) -> str:
     """Render the index page listing stories, the newest first"""
-    newest_first = sorted(stories, key=lambda s: s.published_at, reverse=True)
-    items = [(story, article_path(story)) for story in newest_first]
+    items = [(story, article_path(story)) for story in newest_first(stories)]
     return ENV.get_template("index.html").render(items=items)
 
 

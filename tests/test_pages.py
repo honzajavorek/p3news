@@ -66,7 +66,8 @@ def test_article_page(create_story):
     images = soup.select("img")
     assert [image["src"] for image in images] == ["https://example.com/a.jpg"]
     assert "<p>Text a</p>" in render_article(story)
-    assert soup.select_one(f'a[href="{story.url}"]') is not None
+    source_link = soup.select_one(f'a[href="{story.url}"]')
+    assert source_link.get_text(strip=True) == "Zdroj: Praha 3"
     assert soup.select_one('a[href="../index.html"]') is not None
 
 
