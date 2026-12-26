@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 import stamina
 
-from p3news.models import Article
+from p3news.models import Article, Story
 
 
 @pytest.fixture(autouse=True)
@@ -30,5 +30,15 @@ def create_article():
             "published_at": datetime(2026, 12, day, tzinfo=UTC),
         }
         return Article(**(defaults | kwargs))
+
+    return create
+
+
+@pytest.fixture
+def create_story(create_article):
+    def create(slug: str = "a", day: int = 1, **kwargs) -> Story:
+        defaults = {"text": f"<p>Text {slug}</p>", "source_name": "Praha 3"}
+        article = create_article(slug, day)
+        return Story(**(article.model_dump() | defaults | kwargs))
 
     return create

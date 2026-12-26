@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}P3news{% endblock %}
+{% block content %}
+<h1>P3news</h1>
+<ul>
+{% for story, path in items %}
+<li>
+<time datetime="{{ story.published_at.isoformat() }}">{{ story.published_at|czech_date }}</time>
+<a href="{{ path }}">{{ story.title }}</a>
+<span>({{ story.source_name }})</span>
+</li>
+{% endfor %}
+</ul>
+{% endblock %}

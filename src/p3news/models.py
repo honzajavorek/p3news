@@ -15,3 +15,8 @@ class Article(BaseModel):
 class EnclosedImage(BaseModel):
     media_type: str
     size: int
+
+
+class Story(Article):
+    text: str
+    source_name: str
