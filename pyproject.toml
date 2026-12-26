@@ -15,6 +15,7 @@ dependencies = [
     "pydantic",
     "python-slugify",
     "stamina",
+    "trafilatura>=2.4.0",
 ]
 
 [project.urls]
@@ -31,7 +32,7 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-filterwarnings = ["error"]
+filterwarnings = ["error", "ignore:SOCKS support"]
 
 [tool.ruff.lint]
 extend-select = ["I", "UP"]

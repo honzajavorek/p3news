@@ -13,6 +13,13 @@ URLS = ["https://zpravy.aktualne.cz/stitky/zizkov/"]
 
 MAX_AGE = timedelta(days=30)
 
+DROP = [
+    '//*[contains(@class, "e-web-aktualne-articles-timeline")]',
+    '//*[contains(@class, "e-web-aktualne-articles-card")]',
+    '//*[contains(@class, "e-web-aktualne-newsletters-box")]',
+    '//*[contains(@class, "google-preferred-source-bar")]',
+]
+
 METADATA_ATTRIBUTE = "data-e-data-layer-trigger-payload-value"
 
 

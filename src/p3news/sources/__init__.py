@@ -18,6 +18,9 @@ class Source(Protocol):
     # Listings can go years back and the bot posts the oldest articles first
     MAX_AGE: timedelta | None
 
+    # XPaths of elements on pages of articles which aren't part of the article
+    DROP: Sequence[str]
+
     def parse(self, content: bytes, today: date) -> list[Article]: ...
 
 

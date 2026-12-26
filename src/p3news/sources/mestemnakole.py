@@ -12,6 +12,8 @@ URLS = ["https://mestemnakole.cz/tag/praha-3/"]
 
 MAX_AGE = timedelta(days=30)
 
+DROP = ['//div[contains(@class, "donation")]']
+
 MONTHS = {
     "ledna": 1,
     "února": 2,

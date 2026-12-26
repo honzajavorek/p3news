@@ -10,6 +10,8 @@ URLS = ["https://www.nova-trojka.cz/index.php/feed/"]
 
 MAX_AGE = None
 
+DROP = []
+
 
 def parse(content: bytes, today: date) -> list[Article]:
     return [

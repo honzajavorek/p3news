@@ -18,6 +18,12 @@ URLS = [f"{BASE_URL}z-kraje/praha-3.html"]
 
 MAX_AGE = timedelta(days=30)
 
+DROP = [
+    '//*[@id="hodnoceni"]',
+    '//a[contains(@class, "inline-rel")]',
+    '//div[contains(@class, "poll")]',
+]
+
 
 def parse(content: bytes, today: date) -> list[Article]:
     articles = []

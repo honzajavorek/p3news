@@ -1,0 +1,93 @@
+import copy
+from collections.abc import Sequence
+from typing import NamedTuple
+
+import trafilatura
+from bs4 import BeautifulSoup, NavigableString, Tag
+
+
+# Table cells aren't here, dropping an empty one would shift the columns
+BLOCKS = ["p", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "table", "tr"]
+BLOCKS += ["blockquote"]
+
+KEPT_TAGS = frozenset(BLOCKS + ["td", "th", "strong", "b", "em", "i", "br", "a"])
+
+
+class Content(NamedTuple):
+    lead: str
+    text: str
+
+
+def extract_content(
+    page: bytes, drop: Sequence[str], lead: str | None = None
+) -> Content:
+    """Extract the lead as plain text and the rest of the article as simple HTML"""
+    html = trafilatura.extract(
+        page,
+        output_format="html",
+        include_comments=False,
+        include_formatting=True,
+        include_links=True,
+        prune_xpath=list(drop),
+    )
+    if html is None:
+        raise ValueError("No text on the page")
+    text = clean(remove_title(BeautifulSoup(html, "html.parser").body))
+
+    first = next(iter(text.contents), None)
+    paragraph = first if isinstance(first, Tag) and first.name == "p" else None
+    if lead is None:
+        if paragraph is None:
+            raise ValueError(f"The text doesn't start with a paragraph: {first}")
+        lead = get_plain_text(paragraph)
+        paragraph.decompose()
+    elif paragraph and get_plain_text(paragraph) == " ".join(lead.split()):
+        paragraph.decompose()
+    return Content(lead=lead, text=text.decode().strip())
+
+
+def remove_title(body: Tag) -> list[Tag]:
+    """Return elements of the body without the title and what precedes it"""
+    elements = []
+    for node in body.contents:
+        if isinstance(node, Tag):
+            elements.append(node)
+        elif isinstance(node, NavigableString) and node.strip():
+            raise ValueError(f"Text outside of any element: {node.strip()}")
+
+    positions = [i for i, element in enumerate(elements) if element.name == "h1"]
+    if len(body.find_all("h1")) != len(positions) or positions not in ([], [0], [1]):
+        raise ValueError("Unexpected <h1> in the text")
+    return elements[positions[0] + 1 :] if positions else elements
+
+
+def clean(elements: list[Tag]) -> BeautifulSoup:
+    """Keep only simple HTML which is safe to publish"""
+    text = BeautifulSoup("", "html.parser")
+    text.extend(elements)
+
+    for tag in text(["script", "style"]):
+        tag.decompose()
+    for tag in text.find_all(True):
+        href = tag.get("href", "")
+        if tag.name == "a" and href.startswith(("http://", "https://")):
+            tag.attrs = {"href": href}
+        elif tag.name in KEPT_TAGS - {"a"}:
+            tag.attrs = {}
+        else:
+            tag.unwrap()
+    # From the end, so that children go before their parents
+    for tag in reversed(text.find_all(BLOCKS)):
+        if not tag.get_text(strip=True):
+            tag.decompose()
+
+    if not text.get_text(strip=True):
+        raise ValueError("No text on the page")
+    return text
+
+
+def get_plain_text(element: Tag) -> str:
+    element = copy.copy(element)
+    for line_break in element("br"):
+        line_break.replace_with(" ")
+    return " ".join(element.get_text().split())
