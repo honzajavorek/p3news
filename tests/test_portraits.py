@@ -70,6 +70,7 @@ def test_portrait_fits_into_tall_picture():
     image = open_image(add_portrait(picture, photo))
 
     assert_color(image, (239, 502), BLUE)
+    assert_color(image, (239, 429), BORDER_COLOR)
     assert_color(image, (327, 502), RED)
 
 
@@ -94,3 +95,4 @@ def test_photos_are_small_squares():
         assert path.stat().st_size < 20_000, path
         with Image.open(path) as image:
             assert image.width == image.height, path
+            assert image.format == "WEBP", path
