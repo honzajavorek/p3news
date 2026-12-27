@@ -184,14 +184,20 @@ def test_atrium(parse):
 
     assert event == Event(
         title="Sousedské deskohraní",
-        url=event.url,
+        url="https://atriumzizkov.cz/predstaveni/volnocasove/sousedske-deskohrani/sousedske-deskohrani-8/",
         starts_on=date(2027, 1, 6),
         ends_on=date(2027, 1, 6),
         starts_at=time(17, 30),
         source_name="Atrium Žižkov",
     )
-    # Not the button, which may lead to a shop with tickets
-    assert event.url.startswith("https://atriumzizkov.cz/predstaveni/")
+
+
+def test_atrium_url_is_not_the_shop_with_tickets(parse):
+    event = parse(atrium, "atrium")[3]
+
+    assert event.url == (
+        "https://atriumzizkov.cz/predstaveni/hudba/kristina-barta-four-zero/12-02-27-v-20-00/"
+    )
 
 
 def test_atrium_exhibition(parse):

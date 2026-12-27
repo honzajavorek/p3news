@@ -8,6 +8,8 @@ from bs4 import BeautifulSoup, NavigableString, Tag
 from bs4.element import PreformattedString
 from lxml.html import HtmlElement
 
+from p3news.sources.html import get_text
+
 
 # Table cells aren't here, dropping an empty one would shift the columns
 BLOCKS = ["p", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "table", "tr"]
@@ -115,7 +117,7 @@ def get_plain_text(element: Tag) -> str:
     element = copy.copy(element)
     for line_break in element("br"):
         line_break.replace_with(" ")
-    return " ".join(element.get_text().split())
+    return get_text(element)
 
 
 def parse_author(lead: str) -> str:
