@@ -4,7 +4,7 @@ praha3.cz publishes opinion pieces by members of the council (URLs contain `/naz
 
 `build` draws photos of authors into pictures of these pieces. What remains:
 
-- Show the author's party in the picture.
+- Show the author's party in the picture, see [party logos](party-logos.md).
 - Get photos of Traub, Patočková, Šobrová, Plášek, Ille and Sláma, programydovoleb.cz has none.
 - Get sharper photos, see [photo quality](photo-quality.md).
 
