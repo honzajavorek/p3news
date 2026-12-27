@@ -1,0 +1,26 @@
+# Calendar of events on the website
+
+**Status:** built right away on Honza's request on 2026-12-27, without a separate approval of this document
+
+## What gets published
+
+The index has two sections, "Zprávy" with the articles and "Kalendář" with events from the next 30 days, the soonest first. It's a plain list with the date, time, title linking to the source, place and name of the source. Whatever the source doesn't tell is left out. Events which last several days stay there until they end. Events don't get to the feed or to Mastodon.
+
+## Sources
+
+- **Praha 3**, a page per week. The website loads it from `/ajax/`, which `robots.txt` disallows. The town hall allowed Honza to use it.
+- **Ulita**, all events on one page, without times. The ones without a date are skipped.
+- **Nová Trojka**, all events on one page, with dates written by hand. On 2026-12-27 two of 18 had the previous year by mistake. If the written date has passed and its day of the week only fits the following year, the year is corrected.
+
+## Duplicates
+
+Praha 3 lists most events of the other two as well, with times and with the venue at the end of the title. An event of Ulita or Nová Trojka is left out if Praha 3 has one at the same venue on the same day, at the same time (if both have it), and sharing at least half of the words of the shorter title. If in doubt, both stay.
+
+## Errors
+
+An event which can't be parsed is left out, a calendar which can't be downloaded as well. The rest is published and the job fails at the end, same as with articles.
+
+## Approaches
+
+1. **Events separate from articles, in `src/p3news/calendars/`** (chosen): they have start and end times and no full text, and nothing about the feed or the bot has to change.
+2. Events as articles with extra fields: less code, but everything which works with articles would need to tell them apart.

@@ -7,11 +7,13 @@ from types import SimpleNamespace
 import feedparser
 import httpx2
 import pytest
+from bs4 import BeautifulSoup
 from click.testing import CliRunner
 from PIL import Image, ImageColor
 from pydantic import TypeAdapter
 
 from p3news import cli
+from p3news.events import Event
 from p3news.models import Article, Story
 from p3news.pages import SITE_URL, article_path
 from p3news.web import create_client
@@ -70,8 +72,9 @@ def build(tmp_path, monkeypatch):
     client = create_client(httpx2.MockTransport(handler))
     monkeypatch.setattr(cli, "create_client", lambda: client)
 
-    def run(sources: dict):
+    def run(sources: dict, calendars: dict | None = None):
         monkeypatch.setattr(cli, "SOURCES", sources)
+        monkeypatch.setattr(cli, "CALENDARS", calendars or {})
         feed_path = tmp_path / "site" / "feed.xml"
         articles_path = tmp_path / "articles.json"
         result = CliRunner().invoke(
@@ -336,3 +339,91 @@ def test_keep_recent_includes_the_last_day(create_article):
     recent = cli.keep_recent(articles, date(2026, 12, 12), timedelta(days=10))
 
     assert recent == [articles[0]]
+
+
+def create_calendar(
+    url: str, titles: list[str], days: int = 1, venues: tuple[str, ...] = ()
+) -> SimpleNamespace:
+    starts_on = datetime.now(cli.PRAGUE).date() + timedelta(days=days)
+
+    def parse(title: str, today: date) -> Event | None:
+        if title == "undated":
+            return None
+        if title == "broken":
+            raise ValueError("Unexpected date")
+        return Event(
+            title=title,
+            url="https://example.com",
+            starts_on=starts_on,
+            ends_on=starts_on,
+        )
+
+    return SimpleNamespace(
+        NAME="Calendar",
+        VENUES=venues,
+        get_urls=lambda first_day, last_day: [url],
+        select=lambda content: titles,
+        parse=parse,
+    )
+
+
+@pytest.fixture
+def build_calendars(build, create_article):
+    def run(calendars: dict):
+        result, feed_path, _ = build(
+            {"up": create_source("https://up.example", [create_article()])}, calendars
+        )
+        index = (feed_path.parent / "index.html").read_text(encoding="utf-8")
+        soup = BeautifulSoup(index, "html.parser")
+        return result, [link.get_text() for link in soup("ul")[1]("a")]
+
+    return run
+
+
+def test_build_merges_calendars(build_calendars):
+    result, titles = build_calendars(
+        {
+            "praha3": create_calendar("https://up.example", ["Jóga — Venue"]),
+            "venue": create_calendar(
+                "https://up.example", ["Jóga", "Kvíz", "undated"], venues=("Venue",)
+            ),
+        }
+    )
+
+    assert result.exit_code == 0, result.output
+    assert titles == ["Jóga — Venue", "Kvíz"]
+
+
+def test_build_leaves_out_distant_events(build_calendars):
+    _, titles = build_calendars(
+        {"venue": create_calendar("https://up.example", ["Jóga"], days=31)}
+    )
+
+    assert titles == []
+
+
+def test_build_leaves_out_broken_events(build_calendars):
+    result, titles = build_calendars(
+        {
+            "venue": create_calendar(
+                "https://up.example", ["broken", "Jóga"], venues=("Venue",)
+            )
+        }
+    )
+
+    assert result.exit_code == 1
+    assert "Failed calendars: venue" in result.output
+    assert titles == ["Jóga"]
+
+
+def test_build_publishes_other_calendars_when_one_fails(build_calendars):
+    result, titles = build_calendars(
+        {
+            "praha3": create_calendar("https://down.example", ["Jóga — Venue"]),
+            "venue": create_calendar("https://up.example", ["Jóga"], venues=("Venue",)),
+        }
+    )
+
+    assert result.exit_code == 1
+    assert "Failed calendars: praha3" in result.output
+    assert titles == ["Jóga"]

@@ -9,8 +9,10 @@ from mastodon import Mastodon
 from pydantic import TypeAdapter
 
 from p3news.bot import post_articles
+from p3news.calendars import CALENDARS, Calendar
 from p3news.content import Content, extract_content, parse_author
 from p3news.dates import PRAGUE
+from p3news.events import Event, drop_duplicates, keep_upcoming
 from p3news.feed import build_feed
 from p3news.models import Article, EnclosedImage, Story
 from p3news.pages import (
@@ -29,6 +31,8 @@ logger = logging.getLogger(__name__)
 
 ARTICLES = TypeAdapter(list[Article])
 STORIES = TypeAdapter(list[Story])
+
+CALENDAR_PERIOD = timedelta(days=30)
 
 articles_option = click.option(
     "-a",
@@ -82,11 +86,12 @@ def build(feed_path: Path, articles_path: Path, wait: float):
                 stories.extend(source_stories)
                 images.update(source_images)
                 failed_articles.extend(broken)
+        events, failed_calendars = fetch_calendars(client, today, wait)
 
     if stories:
         feed_path.parent.mkdir(parents=True, exist_ok=True)
         feed_path.write_bytes(build_feed(stories, images))
-        write_pages(feed_path.parent, stories)
+        write_pages(feed_path.parent, stories, events)
         articles_path.write_bytes(STORIES.dump_json(stories, indent=2))
         logger.info(f"Wrote {len(stories)} articles to {feed_path}")
     errors = []
@@ -94,6 +99,8 @@ def build(feed_path: Path, articles_path: Path, wait: float):
         errors.append(f"Failed sources: {', '.join(failed_sources)}")
     if failed_articles:
         errors.append(f"Failed articles: {', '.join(failed_articles)}")
+    if failed_calendars:
+        errors.append(f"Failed calendars: {', '.join(failed_calendars)}")
     if errors:
         raise click.ClickException("; ".join(errors))
     if not stories:
@@ -189,9 +196,55 @@ def edit_picture(
     )
 
 
-def write_pages(site_path: Path, stories: list[Story]) -> None:
+def fetch_calendars(
+    client: httpx2.Client, today: date, wait: float
+) -> tuple[list[Event], list[str]]:
+    """Fetch and merge calendars, returning also slugs of those with failures"""
+    events: dict[str, list[Event]] = {}
+    failed = []
+    for slug, calendar in CALENDARS.items():
+        logger.info(f"Fetching calendar {slug}")
+        try:
+            events[slug], is_complete = fetch_events(client, calendar, today, wait)
+        except Exception:  # one broken calendar mustn't stop the others
+            logger.exception(f"Calendar {slug} failed")
+            failed.append(slug)
+        else:
+            logger.info(f"Found {len(events[slug])} events")
+            if not is_complete:
+                failed.append(slug)
+    city_events = events.get("praha3", [])
+    merged = []
+    for slug, calendar_events in events.items():
+        merged += drop_duplicates(calendar_events, city_events, CALENDARS[slug].VENUES)
+    return merged, failed
+
+
+def fetch_events(
+    client: httpx2.Client, calendar: Calendar, today: date, wait: float
+) -> tuple[list[Event], bool]:
+    """Fetch upcoming events, returning also whether all of them could be parsed"""
+    last_day = today + CALENDAR_PERIOD
+    events = []
+    is_complete = True
+    for url in calendar.get_urls(today, last_day):
+        for item in calendar.select(download(client, url).content):
+            try:
+                event = calendar.parse(item, today)
+            except Exception:  # one broken event mustn't stop the others
+                logger.exception(f"Event of {calendar.NAME} failed")
+                is_complete = False
+            else:
+                if event:
+                    event.source_name = calendar.NAME
+                    events.append(event)
+        time.sleep(wait)
+    return keep_upcoming(events, today, last_day), is_complete
+
+
+def write_pages(site_path: Path, stories: list[Story], events: list[Event]) -> None:
     index_path = site_path / "index.html"
-    index_path.write_text(render_index(stories), encoding="utf-8")
+    index_path.write_text(render_index(stories, events), encoding="utf-8")
     for story in stories:
         path = site_path / article_path(story)
         path.parent.mkdir(parents=True, exist_ok=True)

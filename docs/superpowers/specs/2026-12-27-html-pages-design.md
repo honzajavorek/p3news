@@ -8,7 +8,7 @@ A proof of concept of a local news aggregator. Next to the Atom feed, publish a 
 
 ## What gets published
 
-- `site/index.html`: `<ul>` of all articles from the newest, each `<li>` has the date, the title linking to the detail page, and the name of the source.
+- `site/index.html`: [events](2026-12-27-calendar-design.md) and `<ul>` of all articles from the newest, each `<li>` has the date, the title linking to the detail page, and the name of the source.
 - `site/a/<slug of the source>/<slug of the title>-<short hash of the source URL>.html`: title, date, lead, one picture, text, link to the source. No picture if the article doesn't have any.
 - Plain HTML in Czech, no CSS or JavaScript. Pictures are linked from the source, not copied.
 - `<meta name="robots" content="noindex, nofollow">` on every page.

@@ -1,10 +1,18 @@
 import re
-from datetime import datetime
+from datetime import date, datetime, time
 from pathlib import Path
 
+import pytest
 from bs4 import BeautifulSoup
 
-from p3news.pages import article_path, picture_path, render_article, render_index
+from p3news.events import Event
+from p3news.pages import (
+    article_path,
+    czech_period,
+    picture_path,
+    render_article,
+    render_index,
+)
 
 
 def test_article_path(create_story):
@@ -49,7 +57,7 @@ def test_index_lists_newest_first(create_story):
         create_story("three", day=3),
         create_story("two", day=2),
     ]
-    soup = BeautifulSoup(render_index(stories), "html.parser")
+    soup = BeautifulSoup(render_index(stories, []), "html.parser")
 
     items = soup.select("li")
     assert [item.select_one("a")["href"] for item in items] == [
@@ -67,7 +75,7 @@ def test_dates_are_in_prague_time(create_story):
     story = create_story(
         published_at=datetime.fromisoformat("2026-12-20T23:30:00+00:00")
     )
-    soup = BeautifulSoup(render_index([story]), "html.parser")
+    soup = BeautifulSoup(render_index([story], []), "html.parser")
 
     assert "21. 12. 2026" in soup.get_text()
 
@@ -102,7 +110,7 @@ def test_article_without_text(create_story):
 def test_titles_and_leads_are_escaped(create_story):
     story = create_story(title='<b>&"', lead='<b>&"')
 
-    for html in (render_index([story]), render_article(story)):
+    for html in (render_index([story], []), render_article(story)):
         soup = BeautifulSoup(html, "html.parser")
         assert soup.find("b") is None
         assert '<b>&"' in soup.get_text()
@@ -111,10 +119,78 @@ def test_titles_and_leads_are_escaped(create_story):
 def test_pages_are_not_indexed(create_story):
     story = create_story()
 
-    for html in (render_index([story]), render_article(story)):
+    for html in (render_index([story], []), render_article(story)):
         soup = BeautifulSoup(html, "html.parser")
         assert soup.select_one('meta[name="robots"]')["content"] == (
             "noindex, nofollow"
         )
         assert soup.select_one("html")["lang"] == "cs"
         assert soup.select_one("meta[charset=utf-8]") is not None
+
+
+def create_event(**kwargs) -> Event:
+    defaults = {
+        "title": "Jóga",
+        "url": "https://example.com/joga",
+        "starts_on": date(2027, 1, 5),
+        "ends_on": date(2027, 1, 5),
+        "source_name": "Ulita",
+    }
+    return Event(**(defaults | kwargs))
+
+
+def test_index_has_sections(create_story):
+    html = render_index([create_story()], [create_event(place="Hasičárna")])
+    soup = BeautifulSoup(html, "html.parser")
+
+    assert [heading.get_text() for heading in soup("h2")] == ["Zprávy", "Kalendář"]
+    news, calendar = soup("ul")
+    assert "Title a" in news.get_text()
+    assert " ".join(calendar.get_text().split()) == (
+        "5. 1. 2027 Jóga, Hasičárna (Ulita)"
+    )
+    assert calendar.a["href"] == "https://example.com/joga"
+
+
+def test_index_event_without_place(create_story):
+    html = render_index([create_story()], [create_event()])
+    calendar = BeautifulSoup(html, "html.parser")("ul")[1]
+
+    assert " ".join(calendar.get_text().split()) == "5. 1. 2027 Jóga (Ulita)"
+
+
+def test_index_lists_soonest_events_first(create_story):
+    events = [
+        create_event(title="later", starts_at=time(18)),
+        create_event(title="sooner", starts_at=time(9)),
+    ]
+    html = render_index([create_story()], events)
+
+    assert html.index("sooner") < html.index("later")
+
+
+def test_index_escapes_events(create_story):
+    html = render_index([create_story()], [create_event(title="<b>", place="<i>")])
+
+    assert "&lt;b&gt;" in html
+    assert "&lt;i&gt;" in html
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "expected"),
+    [
+        ({}, "5. 1. 2027"),
+        ({"starts_at": time(9, 5), "ends_at": time(11)}, "5. 1. 2027, 9:05–11:00"),
+        ({"ends_on": date(2027, 1, 6)}, "5. 1. 2027 – 6. 1. 2027"),
+        (
+            {
+                "ends_on": date(2027, 1, 6),
+                "starts_at": time(18),
+                "ends_at": time(9, 30),
+            },
+            "5. 1. 2027, 18:00 – 6. 1. 2027, 9:30",
+        ),
+    ],
+)
+def test_czech_period(kwargs, expected):
+    assert czech_period(create_event(**kwargs)) == expected

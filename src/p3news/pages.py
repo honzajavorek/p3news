@@ -1,11 +1,12 @@
 import hashlib
 import posixpath
-from datetime import datetime
+from datetime import date, datetime, time
 
 from jinja2 import Environment, PackageLoader, StrictUndefined
 from slugify import slugify
 
 from p3news.dates import PRAGUE
+from p3news.events import Event, soonest_first
 from p3news.models import Story, newest_first
 
 
@@ -18,11 +19,27 @@ ENV = Environment(
 
 def czech_date(value: datetime) -> str:
     """Format a datetime as a date in Prague, like 21. 12. 2026"""
-    local = value.astimezone(PRAGUE)
-    return f"{local.day}. {local.month}. {local.year}"
+    return format_date(value.astimezone(PRAGUE))
+
+
+def czech_period(event: Event) -> str:
+    """Format when an event takes place, like 5. 1. 2027, 9:30–11:30"""
+    start = format_date(event.starts_on) + format_time(event.starts_at, ", ")
+    if event.ends_on == event.starts_on:
+        return start + format_time(event.ends_at, "–")
+    return f"{start} – {format_date(event.ends_on)}{format_time(event.ends_at, ', ')}"
+
+
+def format_date(value: date) -> str:
+    return f"{value.day}. {value.month}. {value.year}"
+
+
+def format_time(value: time | None, prefix: str) -> str:
+    return f"{prefix}{value.hour}:{value.minute:02}" if value else ""
 
 
 ENV.filters["czech_date"] = czech_date
+ENV.filters["czech_period"] = czech_period
 
 
 def article_slug(story: Story) -> str:
@@ -42,10 +59,12 @@ def picture_path(story: Story) -> str:
     return f"images/{article_slug(story)}.webp"
 
 
-def render_index(stories: list[Story]) -> str:
-    """Render the index page listing stories, the newest first"""
+def render_index(stories: list[Story], events: list[Event]) -> str:
+    """Render the index page listing stories and events"""
     items = [(story, article_path(story)) for story in newest_first(stories)]
-    return ENV.get_template("index.html").render(items=items)
+    return ENV.get_template("index.html").render(
+        items=items, events=soonest_first(events)
+    )
 
 
 def render_article(story: Story) -> str:
