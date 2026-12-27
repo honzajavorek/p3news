@@ -50,9 +50,14 @@ def circle_mask(size: int) -> Image.Image:
     return large.resize((size, size), Image.Resampling.LANCZOS)
 
 
+def photo_path(name: str) -> Path:
+    """Return where the photo of a person is stored"""
+    return PHOTOS_PATH / f"{slugify(name)}.webp"
+
+
 def read_photo(name: str) -> bytes | None:
     """Return the bytes of the photo of a person, or None if there is none"""
-    path = PHOTOS_PATH / f"{slugify(name)}.webp"
+    path = photo_path(name)
     if not path.is_file():
         return None
     return path.read_bytes()

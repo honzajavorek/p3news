@@ -9,10 +9,9 @@ from io import BytesIO
 import cv2
 import numpy
 from PIL import Image
-from slugify import slugify
 
 from p3news.photos import ELECTION_URL, crop_box, parse_photo_urls
-from p3news.portraits import PHOTOS_PATH
+from p3news.portraits import photo_path
 from p3news.web import create_client, download
 
 
@@ -49,8 +48,7 @@ def main() -> None:
         for name, url in urls.items():
             try:
                 photo = crop_photo(download(client, url).content, cascade)
-                path = PHOTOS_PATH / f"{slugify(name)}.webp"
-                photo.save(path, format="WEBP", quality=80, method=6)
+                photo.save(photo_path(name), format="WEBP", quality=80, method=6)
             except Exception as e:
                 e.add_note(f"Photo of {name} at {url}")
                 raise

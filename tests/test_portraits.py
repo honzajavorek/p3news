@@ -3,7 +3,7 @@ from io import BytesIO
 import pytest
 from PIL import Image
 
-from p3news.portraits import PHOTOS_PATH, add_portrait, read_photo
+from p3news.portraits import PHOTOS_PATH, add_portrait, photo_path, read_photo
 
 
 TOLERANCE = 12
@@ -80,6 +80,12 @@ def test_photo_which_is_not_square_is_an_error():
 
     with pytest.raises(ValueError, match="square"):
         add_portrait(picture, photo)
+
+
+def test_photo_path():
+    assert photo_path("Matěj Michalk Žaloudek") == (
+        PHOTOS_PATH / "matej-michalk-zaloudek.webp"
+    )
 
 
 def test_read_photo():
