@@ -6,6 +6,7 @@ from p3news.calendars import novatrojka, ulita
 from p3news.events import (
     Event,
     drop_duplicates,
+    drop_repeated,
     keep_upcoming,
     merge_calendars,
     soonest_first,
@@ -122,6 +123,44 @@ def test_duplicates_share_at_least_half_of_words(title, is_duplicate):
     remaining = drop_duplicates([event], city, ulita.VENUES)
 
     assert remaining == ([] if is_duplicate else [event])
+
+
+def test_event_listed_twice_is_there_once():
+    first = create_event("Jóga", url="https://example.com/8856", starts_at=time(19))
+    second = create_event("Jóga", url="https://example.com/8857", starts_at=time(19))
+
+    assert drop_repeated([first, second]) == [first]
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"title": "Jóga pro seniory"},
+        {"starts_on": date(2027, 1, 6), "ends_on": date(2027, 1, 6)},
+        {"ends_on": date(2027, 1, 6)},
+        {"starts_at": time(18)},
+        {"ends_at": time(21)},
+        {"place": "Jinde"},
+    ],
+    ids=lambda kwargs: next(iter(kwargs)),
+)
+def test_similar_events_of_one_calendar_stay(kwargs):
+    fields = {
+        "title": "Jóga",
+        "starts_at": time(19),
+        "ends_at": time(20),
+        "place": "Hasičárna",
+    }
+    events = [create_event(**fields), create_event(**(fields | kwargs))]
+
+    assert drop_repeated(events) == events
+
+
+def test_merge_calendars_drops_repeated_events():
+    first = create_event("Jóga — Venue", url="https://example.com/8856")
+    second = create_event("Jóga — Venue", url="https://example.com/8857")
+
+    assert merge_calendars({"praha3": [first, second]}, {"praha3": []}) == [first]
 
 
 def test_merge_calendars():

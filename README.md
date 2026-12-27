@@ -19,6 +19,6 @@ The project uses [uv](https://docs.astral.sh/uv/).
 
 Each source is a module in `src/p3news/sources/` with a `NAME`, `URLS` to download, `MAX_AGE` of articles to publish (or `None`), `DROP` with XPaths of elements to leave out of texts of articles, and a `parse()` function, registered in `SOURCES` under a unique slug. Pages of its articles are at `a/<slug>/` on the website. `parse()` sets `lead` only if the text of the article doesn't start with it, otherwise the first paragraph becomes the lead. It sets `author_in_lead` for opinion pieces whose lead only introduces the author, their titles then get published as "Name Surname: Title". Set `MAX_AGE` if the source lists articles going years back, otherwise the bot would post them all, from the oldest.
 
-Calendars of events are modules in `src/p3news/calendars/`, registered in `CALENDARS`. Their events from the next 30 days are only on the website, not in the feed or on Mastodon. Events which are in the calendar of Praha 3 as well are left out from the others, based on `VENUES`.
+Calendars of events are modules in `src/p3news/calendars/`, registered in `CALENDARS`. Their events from the next 30 days are only on the website, not in the feed or on Mastodon. Events which are in the calendar of Praha 3 as well are left out from the others, based on `VENUES`. Events which a calendar lists twice are there just once.
 
 GitHub Actions run both commands daily. A push to `main` only rebuilds the feed and the website.

@@ -1,9 +1,12 @@
+import logging
 from collections.abc import Mapping, Sequence
 from datetime import date, time
 
 from pydantic import BaseModel
 from slugify import slugify
 
+
+logger = logging.getLogger(__name__)
 
 # Slug of the calendar which lists events of the others as well
 CITY = "praha3"
@@ -38,6 +41,7 @@ def merge_calendars(
     events: Mapping[str, list[Event]], venues: Mapping[str, Sequence[str]]
 ) -> list[Event]:
     """Merge events of calendars, given by slugs, without duplicates"""
+    events = {slug: drop_repeated(events[slug]) for slug in events}
     city_events = events.get(CITY, [])
     merged = []
     for slug, calendar_events in events.items():
@@ -46,6 +50,19 @@ def merge_calendars(
         else:
             merged += drop_duplicates(calendar_events, city_events, venues[slug])
     return merged
+
+
+def drop_repeated(events: list[Event]) -> list[Event]:
+    """Leave out events which differ from a previous one only by the URL"""
+    unique: list[Event] = []
+    for event in events:
+        if any(
+            event == other.model_copy(update={"url": event.url}) for other in unique
+        ):
+            logger.info(f"Skipping event listed twice: {event.url}")
+        else:
+            unique.append(event)
+    return unique
 
 
 def drop_duplicates(
