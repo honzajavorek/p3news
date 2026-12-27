@@ -23,6 +23,7 @@ class MastodonServer(BaseAdapter):
             for i, url in enumerate(posted_urls)
         ]
         self.posted: list[str] = []
+        self.posted_media_ids: list[list[str]] = []
         self.uploads = 0
         self.upload_bodies: list[bytes] = []
 
@@ -45,7 +46,9 @@ class MastodonServer(BaseAdapter):
                     next_url = url.copy_set_param("max_id", data[-1]["id"])
                     headers["Link"] = f'<{next_url}>; rel="next"'
             case "POST", "/api/v1/statuses":
-                self.posted.append(httpx2.QueryParams(request.body)["status"])
+                params = httpx2.QueryParams(request.body)
+                self.posted.append(params["status"])
+                self.posted_media_ids.append(params.get_list("media_ids[]"))
                 data = {"id": "2000", "content": ""}
             case "POST", "/api/v2/media":
                 self.uploads += 1
@@ -131,6 +134,8 @@ def test_edited_picture_is_uploaded_from_disk(create_article, tmp_path):
 
     assert (len(server.posted), server.uploads) == (1, 1)
     assert b"edited" in server.upload_bodies[0]
+    assert b"image/webp" in server.upload_bodies[0]
+    assert server.posted_media_ids == [["3000"]]
 
 
 def test_missing_edited_picture_is_an_error(create_article, tmp_path):
