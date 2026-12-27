@@ -89,11 +89,11 @@ def create_page(body: str) -> bytes:
             ("Psali jsme", "Vypadá jako parkoviště", "Nejčtenější"),
         ),
         (
-            "prahain-politician",
+            "prahain-short",
             prahain,
-            "POLITICI VLASTNÍMI SLOVY",
-            "komentářů nebo do zpráv!",
-            ("Publikováno v rámci",),
+            "Všechny záchranné složky",
+            None,
+            ("min. čtení", "foto:", "Tagy", "Speciály", "Nejnovější články"),
         ),
     ],
 )

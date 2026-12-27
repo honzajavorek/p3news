@@ -1,4 +1,5 @@
 import hashlib
+import posixpath
 from datetime import datetime
 
 from jinja2 import Environment, PackageLoader, StrictUndefined
@@ -49,4 +50,7 @@ def render_index(stories: list[Story]) -> str:
 
 def render_article(story: Story) -> str:
     """Render the page of an article"""
-    return ENV.get_template("article.html").render(story=story)
+    index_path = posixpath.relpath(
+        "index.html", start=posixpath.dirname(article_path(story))
+    )
+    return ENV.get_template("article.html").render(story=story, index_path=index_path)

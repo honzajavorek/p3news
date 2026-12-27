@@ -20,11 +20,7 @@
 	<script type="text/javascript" src="js/fce.js?21"></script>
 	<script type="text/javascript" src="js/pin-ads.js"></script>
 	
-<script type="text/javascript">
-	var icuPageSection = 'zivot-v-praze',
-		icuDisablePersonalizedAds = false,
-		sznUser=false;
-</script>
+<script type="text/javascript"></script>
 <!-- ========================================================= 
      00. - sznUser=both 20260624 v001
      ========================================================= -->
@@ -49,23 +45,7 @@
 <!-- =========================================================
      1. GCMv2 DEFAULT CONFIG (Musí být úplně nahoře!)
      ========================================================= -->
-<script>
-  var sspLinkExists = false;  // SIGNÁL PRO feed-init.js (kritické!)
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){ dataLayer.push(arguments); }
-
-  // Výchozí stav – vše DENIED, čekáme na update z CMP
-  gtag('consent','default',{
-    'ad_storage':'denied',
-    'analytics_storage':'denied',
-    'ad_user_data':'denied',
-    'ad_personalization':'denied',
-    'wait_for_update':2000
-  });
-
-  // Bezpečnostní pojistka pro v2
-  gtag('set','ads_data_redaction',true);
-</script>
+<script></script>
 
 <!-- =========================================================
      2. CONSENTMANAGER CMP (Semi-automatic)
@@ -76,110 +56,12 @@
      3. GA4 (GTAG.js)
      ========================================================= -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-6GE6YG2TDG"></script>
-<script>
-  gtag('js',new Date());
-
-  var sznUserType = (typeof sznUser !== 'undefined' && sznUser === true)
-    ? 'SU'
-    : 'NonSU';
-
-  gtag('set','user_properties',{
-    szn_user_type: sznUserType
-  });
-
-  gtag('config','G-6GE6YG2TDG');
-</script>
+<script></script>
 
 <!-- =========================================================
      4. 3rd PARTY SCRIPTS WAITING 4 __TCFAPI
      ========================================================= -->
-<script>
-(function () {
-
-    var seznamLoaded = false;
-
-    // =========================================================
-    // Globální proměnná signalizující, že CMP dokončil rozhodnutí
-    // =========================================================
-    window.__CMP_READY__ = false;
-
-    // =========================================================
-    // Funkce pro aktivaci SSP po CMP
-    // (NEVOLÁ getAds – to dělá feed-init.js)
-    // =========================================================
-    function loadSeznamSSP() {
-        if (seznamLoaded) return;
-        seznamLoaded = true;
-
-        console.log("CMP: Souhlas získán, aktivuji SSP signál pro feed-init.js");
-
-        // Kritické: feed-init.js čeká na sspLinkExists === true
-        sspLinkExists = true;
-
-        // ODEBRAT! – původní dynamické načítání ssp.js (už je v <head>)
-        /*
-        var script = document.createElement('script');
-        script.src = "https://ssp.seznam.cz/static/js/ssp.js";
-        script.async = true;
-        script.type = "text/javascript";
-        script.onload = function () {
-            sspLinkExists = true;
-        };
-        document.head.appendChild(script);
-        */
-    }
-
-    // =========================================================
-    // Čekání na CMP (TCF 2.3 – API verze 2)
-    // =========================================================
-    function waitForTcfApi() {
-        if (typeof window.__tcfapi === 'function') {
-
-            window.__tcfapi('addEventListener', 2, function (tcData, success) {
-                if (!success) return;
-
-                if (tcData.eventStatus === 'tcloaded' || tcData.eventStatus === 'useractioncomplete') {
-
-                    window.__CMP_READY__ = true;
-
-                    try {
-                        var purpose1 = tcData.purpose.consents["1"] === true;
-
-                        if (purpose1) {
-                            gtag('consent','update',{
-                                'ad_storage':'granted',
-                                'analytics_storage':'granted',
-                                'ad_user_data':'granted',
-                                'ad_personalization':'granted'
-                            });
-                        } else {
-                            gtag('consent','update',{
-                                'ad_storage':'denied',
-                                'analytics_storage':'denied',
-                                'ad_user_data':'denied',
-                                'ad_personalization':'denied'
-                            });
-                        }
-                    } catch(e) {
-                        console.warn("CMP: Nelze přečíst Purpose 1", e);
-                    }
-
-                    // Aktivace SSP signálu
-                    loadSeznamSSP();
-
-                    window.__tcfapi('removeEventListener', 2, function(){}, tcData.listenerId);
-                }
-            });
-
-        } else {
-            setTimeout(waitForTcfApi, 100);
-        }
-    }
-
-    waitForTcfApi();
-
-})();
-</script><!-- =========================================================
+<script></script><!-- =========================================================
      00 - sznUser=false 20261201
      ========================================================= -->
 
@@ -207,515 +89,13 @@
      4.0. GAM SRA REQUEST TELEMETRY – CONSOLE ONLY 20260630 TEST
      20261201: volitelná diagnostika; zapnutí parametrem ?gamdebug=1
      ========================================================= -->
-<script>
-(function () {
-// [20261201] Na běžném PV se diagnostika vůbec neinstaluje.
-// Neodesílá data do externích systémů. Pouze pro ruční testování.
-if (new URLSearchParams(window.location.search).get('gamdebug') !== '1') return;
-if (window._GAM_REQUEST_TELEMETRY_INSTALLED_) return;
-window._GAM_REQUEST_TELEMETRY_INSTALLED_ = true;
-
-var GAM_REQUEST_RE = /\/gampad\/ads/i;
-
-var requests = {};
-var summary = {
-total: 0,
-ok: 0,
-error: 0,
-unknown: 0,
-longUrl: 0,
-lastReportAt: null
-};
-
-function getUrlLengthBucket(length) {
-if (length < 4000) return '<4000';
-if (length < 6000) return '4000-5999';
-if (length < 8000) return '6000-7999';
-if (length < 10000) return '8000-9999';
-return '10000+';
-}
-
-function classifyStatus(status) {
-if (typeof status === 'number' && status >= 200 && status < 400) return 'ok';
-if (typeof status === 'number' && status >= 400) return 'error';
-return 'unknown';
-}
-
-function addToSummary(type) {
-summary.total++;
-
-if (type === 'ok') {
-summary.ok++;
-} else if (type === 'error') {
-summary.error++;
-} else {
-summary.unknown++;
-}
-}
-
-function updateExistingRequest(oldType, newType) {
-if (oldType === newType) return;
-
-if (oldType === 'ok') summary.ok--;
-if (oldType === 'error') summary.error--;
-if (oldType === 'unknown') summary.unknown--;
-
-if (newType === 'ok') summary.ok++;
-if (newType === 'error') summary.error++;
-if (newType === 'unknown') summary.unknown++;
-}
-
-function recordRequest(url, source, status, extra) {
-if (!url || !GAM_REQUEST_RE.test(url)) return;
-
-var key = url;
-var urlLength = url.length;
-// [20261201] Resource error neznamená automaticky HTTP 400.
-var type = extra && extra.resourceError ? 'error' : classifyStatus(status);
-
-if (requests[key]) {
-if (requests[key].type === 'unknown' && type !== 'unknown') {
-updateExistingRequest(requests[key].type, type);
-requests[key].type = type;
-requests[key].status = status || null;
-requests[key].source = source;
-}
-return;
-}
-
-requests[key] = {
-type: type,
-status: status || null,
-source: source,
-urlLength: urlLength,
-urlLengthBucket: getUrlLengthBucket(urlLength),
-time: new Date().toISOString(),
-extra: extra || {}
-};
-
-addToSummary(type);
-
-if (urlLength >= 8000) {
-summary.longUrl++;
-}
-
-console.log('[GAM TELEMETRY] gampad request', {
-result: type.toUpperCase(),
-httpStatus: status || 'not_available',
-source: source,
-urlLength: urlLength,
-urlLengthBucket: getUrlLengthBucket(urlLength),
-longUrl: urlLength >= 8000,
-initiatorType: extra && extra.initiatorType ? extra.initiatorType : 'unknown'
-});
-}
-
-function scanExistingPerformanceEntries() {
-if (!window.performance || !performance.getEntriesByType) return;
-
-var entries = performance.getEntriesByType('resource') || [];
-
-entries.forEach(function (entry) {
-if (!entry || !entry.name || !GAM_REQUEST_RE.test(entry.name)) return;
-
-var status = 0;
-
-// Některé prohlížeče mohou u PerformanceResourceTiming zpřístupnit responseStatus.
-// U cross-origin requestů ale často dostupný není.
-if (typeof entry.responseStatus === 'number' && entry.responseStatus > 0) {
-status = entry.responseStatus;
-}
-
-recordRequest(entry.name, 'performance-scan', status, {
-initiatorType: entry.initiatorType || 'unknown',
-duration: Math.round(entry.duration || 0),
-transferSize: entry.transferSize || 0
-});
-});
-}
-
-if (window.PerformanceObserver) {
-try {
-var observer = new PerformanceObserver(function (list) {
-list.getEntries().forEach(function (entry) {
-if (!entry || !entry.name || !GAM_REQUEST_RE.test(entry.name)) return;
-
-var status = 0;
-
-if (typeof entry.responseStatus === 'number' && entry.responseStatus > 0) {
-status = entry.responseStatus;
-}
-
-recordRequest(entry.name, 'performance-observer', status, {
-initiatorType: entry.initiatorType || 'unknown',
-duration: Math.round(entry.duration || 0),
-transferSize: entry.transferSize || 0
-});
-});
-});
-
-observer.observe({
-type: 'resource',
-buffered: true
-});
-} catch (e) {
-console.warn('[GAM TELEMETRY] PerformanceObserver nelze spustit', e);
-}
-}
-
-// Zachytí některé resource load chyby. U cross-origin reklam nemusí zachytit vše,
-// ale pokud chyba přijde přes error event, označíme request jako ERROR.
-window.addEventListener('error', function (event) {
-var target = event && event.target ? event.target : null;
-var url = target && (target.src || target.href) ? (target.src || target.href) : '';
-
-if (!url || !GAM_REQUEST_RE.test(url)) return;
-
-recordRequest(url, 'resource-error-event', null, {
-resourceError: true,
-tagName: target && target.tagName ? target.tagName : 'unknown'
-});
-}, true);
-
-function reportSummary() {
-summary.lastReportAt = new Date().toISOString();
-
-console.log('[GAM TELEMETRY] summary', {
-totalGampadRequests: summary.total,
-ok: summary.ok,
-error: summary.error,
-unknown: summary.unknown,
-longUrl8000Plus: summary.longUrl
-});
-}
-
-window._GAM_REQUEST_TELEMETRY_ = {
-summary: summary,
-requests: requests,
-report: reportSummary,
-rescan: scanExistingPerformanceEntries
-};
-
-scanExistingPerformanceEntries();
-
-// Průběžný přehled každých 10 sekund
-setInterval(reportSummary, 10000);
-
-console.log('[GAM TELEMETRY] installed – console only. Use window._GAM_REQUEST_TELEMETRY_.report() for manual summary.');
-
-})();
-</script>
+<script></script>
 
 <!-- =========================================================
      4. GOOGLE AD MANAGER (GPT.js)
      ========================================================= -->
 <script async src="https://securepubads.g.doubleclick.net/tag/js/gpt.js"></script>
-<script>
-  window.googletag = window.googletag || {cmd: []};
-
-  googletag.cmd.push(function() {
-
-    // [20261201] Ochrana proti duplicitní inicializaci této větve detailu článku.
-    if (typeof sznUser === 'undefined' || sznUser !== false) return;
-    if (window._PI_GAM_ART_INITIALIZED_) return;
-    window._PI_GAM_ART_INITIALIZED_ = true;
-
-    var pubads = googletag.pubads();
-    var slotsBefore = pubads.getSlots().slice();
-    var debug = new URLSearchParams(window.location.search).get('gamdebug') === '1';
-
-    // =========================================================
-    // NOVÉ: Zabránění automatickému načtení reklam před CMP
-    // =========================================================
-    // [20261201] Moderní GPT API: musí být před enableServices a display.
-    googletag.setConfig({ disableInitialLoad: true }); // <-- KRITICKÉ PRO GOOGLE CMP
-
-    // Získání ID z cookie __gads pro targeting (původní řešení).
-    // [20261201] Odstraněno: Google nepovoluje použití __gads jako PPID.
-    // Žádnou náhradní cookie ani identifikátor nezavádíme.
-
-    //
-    // Mappingy slotů
-    //
-    // ===== FINÁLNÍ SIZE MAPPINGY (NA ZÁKLADĚ MĚŘENÍ A STRATEGIE - OPRAVENO) =====
-    //
-
-    // Mapping pro hlavní horizontální bannery (Leaderboard)
-    var horizontalBannerMapping = googletag.sizeMapping()
-      .addSize([0, 0], [])
-      .addSize([320, 0], [])
-      .addSize([728, 0], [[728, 90], [468, 60], [300, 250], [336, 280]])
-      .addSize([992, 0], [[970, 310], [970, 250], [970, 90], [970, 200], [728, 90], [468, 60], [336, 280], [300, 250]])
-      .build();
-
-    // Mapping pro SS1 (max. 300 px). Aktivní POUZE od 992px.
-    // [20261201] Odebráno 336x280, ostatní rozměry zachovány.
-    var articleSkyScraperMapping = googletag.sizeMapping()
-      .addSize([0, 0], [])
-      .addSize([992, 0], [[300, 600], [160, 600], [300, 250]])
-      .build();
-
-    // MAPPING PRO JEDNOTKY V ČLÁNKU (BAB) - max. šířka 660px
-    var inArticleBottomMapping = googletag.sizeMapping()
-      .addSize([0, 0], [])
-      .addSize([320, 0], ['fluid', [320, 480], [336, 280], [300, 250], [320, 100], [300, 100], [320, 50], [300, 50]])
-      .addSize([480, 0], ['fluid', [320, 480], [480, 320], [468, 60], [336, 280], [300, 250]])
-      .addSize([728, 0], ['fluid', [480, 320], [468, 60], [336, 280], [300, 250]]) // Max šířka je 580px (ponecháno bez 580x400)
-      .build();
-
-    // MAPPING JEN PRO PI_BA_ART (SS2 / BottomWallpaper, max. 480 px, bez fluid)
-    var baArtMapping = googletag.sizeMapping()
-      .addSize([0, 0], [])
-      .addSize([320, 0], [[336, 280], [300, 250], [320, 100], [300, 100], [320, 50], [300, 50]])
-      .addSize([480, 0], [[480, 320], [468, 60], [336, 280], [300, 250]])
-      .addSize([728, 0], [[480, 320], [468, 60], [336, 280], [300, 250]]) // Max šířka 480 px; 580x400 dříve odebráno kvůli fillrate
-      .build();
-
-    // MAPPING PRO FULLWIDTH JEDNOTKU (BBB)
-    var fullwidthBottomMapping = googletag.sizeMapping()
-      .addSize([0, 0], [])
-      .addSize([320, 0], ['fluid', [320, 480], [336, 280], [300, 250], [320, 100], [300, 100], [320, 50], [300, 50]])
-      .addSize([480, 0], ['fluid', [320, 480], [480, 320], [468, 60], [336, 280], [300, 250]])
-      .addSize([728, 0], ['fluid', [728, 90], [480, 320], [468, 60], [336, 280], [300, 250]])
-      .addSize([992, 0], ['fluid', [970, 310], [970, 250], [970, 90], [970, 200], [728, 90], [468, 60], [336, 280], [300, 250]])
-      .build();
-
-    //
-    // ===== FINÁLNÍ DEFINICE SLOTŮ =====
-    //
-
-    // LEA je v detailu článku aktivní (na rozdíl od HP).
-    // Zachováváme existující display a první refresh, bez nového fallbacku.
-    googletag.defineSlot(
-      '/23310023448/PI_LEA_ART',
-      [[970, 310], [970, 250], [970, 90], [970, 200], [728, 90], [468, 60], [336, 280], [300, 250], [320, 100], [300, 100], [320, 50], [300, 50]],
-      'div-gpt-ad-1753112101078-0'
-    ).defineSizeMapping(horizontalBannerMapping).addService(googletag.pubads());
-
-    googletag.defineSlot(
-      '/23310023448/PI_SS_ART_1',
-      [[300, 600], [160, 600], [300, 250]],
-      'div-gpt-ad-1753112698368-0'
-    ).defineSizeMapping(articleSkyScraperMapping).addService(googletag.pubads());
-
-    googletag.defineSlot(
-      '/23310023448/PI_BAB_ART',
-      ['fluid', [480, 320], [468, 60], [336, 280], [320, 480], [300, 250], [320, 100], [300, 100], [320, 50], [300, 50]],
-      'div-gpt-ad-1753113133484-0'
-    ).defineSizeMapping(inArticleBottomMapping).addService(googletag.pubads());
-
-    googletag.defineSlot(
-      '/23310023448/PI_BA_ART',
-      [[480, 320], [468, 60], [336, 280], [300, 250], [320, 100], [300, 100], [320, 50], [300, 50]],
-      'div-gpt-ad-1753114477551-0'
-    ).defineSizeMapping(baArtMapping).addService(googletag.pubads());
-
-    // [20261201] 480x320 doplněno podle existujícího BBB mappingu.
-    googletag.defineSlot(
-      '/23310023448/PI_BBB_ART',
-      ['fluid', [480, 320], [970, 310], [970, 250], [970, 90], [970, 200], [728, 90], [468, 60], [336, 280], [320, 480], [300, 250], [320, 100], [300, 100], [320, 50], [300, 50]],
-      'div-gpt-ad-1753114986394-0'
-    ).defineSizeMapping(fullwidthBottomMapping).addService(googletag.pubads());
-
-    //
-    // Společné nastavení
-    //
-
-    // [20261201] Zachováváme vlastní sloty tohoto bloku; nezahrnujeme sloty jiných partnerů.
-    var articleSlots = pubads.getSlots().filter(function (slot) {
-      return slotsBefore.indexOf(slot) === -1;
-    });
-
-    // [20261201] Moderní GPT API. SRA zůstává aktivní.
-    // LazyLoad: původní nastavení detailu článku 150 / 30 / 1.0 beze změny.
-    // ON_NO_FILL odpovídá původnímu collapseEmptyDivs() bez argumentu.
-    googletag.setConfig({
-      lazyLoad: {
-        fetchMarginPercent: 150,
-        renderMarginPercent: 30,
-        mobileScaling: 1.0
-      },
-      targeting: { site: 'prahain.cz' },
-      singleRequest: true,
-      collapseDiv: 'ON_NO_FILL'
-    });
-
-    // [20261201] Podrobné slotové logy pouze při ?gamdebug=1.
-    if (debug) {
-      pubads.addEventListener('slotRequested', function (event) {
-        if (articleSlots.indexOf(event.slot) === -1) return;
-        console.log('[PI GAM ART] slotRequested', event.slot.getAdUnitPath(), event.slot.getSlotElementId());
-      });
-      pubads.addEventListener('slotRenderEnded', function (event) {
-        if (articleSlots.indexOf(event.slot) === -1) return;
-        console.log('[PI GAM ART] slotRenderEnded', {
-          adUnit: event.slot.getAdUnitPath(),
-          divId: event.slot.getSlotElementId(),
-          isEmpty: event.isEmpty,
-          size: event.size
-        });
-      });
-    }
-
-    // Jediné enableServices. display v těle stránky zatím nevyvolá request.
-    googletag.enableServices();
-
-    // =========================================================
-    // NOVÉ: Čekání na CMP
-    // [20261201] První refresh až po dokončení DOM a platném TCF signálu.
-    // =========================================================
-    var domReady = document.readyState !== 'loading';
-    var tcReady = null;
-    var firstRefreshDone = false;
-    var startTimer = null;
-    var bridgeWaitStarted = null;
-    var apiWaitStarted = Date.now();
-    var apiTimeoutMs = 60000; // Pouze čekání na existenci API, nikoli na rozhodnutí uživatele.
-    var bridgeTimeoutMs = 10000; // Pouze čekání na stávající __CMP_READY__ po platném TCF.
-    var lastCmpLog = '';
-
-    function scheduleFirstRefresh(delay) {
-      if (firstRefreshDone || !domReady || !tcReady || startTimer !== null) return;
-      // Odložením do další úlohy necháme doběhnout existující GPT cmd / display volání.
-      startTimer = setTimeout(function () {
-        startTimer = null;
-        googletag.cmd.push(tryFirstRefresh);
-      }, delay || 0);
-    }
-
-    function tryFirstRefresh() {
-      if (firstRefreshDone || !domReady || !tcReady) return;
-
-      // Zachováme návaznost na společný CMP bridge (GCMv2 se upravuje v jiném bloku).
-      if (window.__CMP_READY__ !== true) {
-        if (bridgeWaitStarted === null) bridgeWaitStarted = Date.now();
-        if (Date.now() - bridgeWaitStarted < bridgeTimeoutMs) {
-          scheduleFirstRefresh(100);
-        } else {
-          console.warn('[PI GAM ART] TCF připraven, ale společný CMP bridge není ready. Bez refresh.');
-        }
-        return;
-      }
-
-      // =========================================================
-      // NOVÉ: Nastavení NPA podle Purpose 1 (původní řešení, odstraněno)
-      // [20261201] GPT přebírá TC string automaticky. P1 samotný nestačí
-      // pro PA ani nPA; nepoužíváme ruční přepínání podle jednoho účelu.
-      // =========================================================
-      // Zachováme případný výslovný zákaz personalizace ze strany vydavatele.
-      // Při false nic nevynucujeme; true pouze zpřísní režim, nenahrazuje TCF.
-      if (typeof icuDisablePersonalizedAds !== 'undefined' && icuDisablePersonalizedAds === true) {
-        pubads.setPrivacySettings({ nonPersonalizedAds: true });
-      }
-
-      // HTML již obsahuje inline display() pro každou pozici.
-      // Nepřidáváme další display(). Posíláme pouze existující vlastní sloty.
-      var presentSlots = articleSlots.filter(function (slot) {
-        var divId = slot.getSlotElementId();
-        var nodes = document.querySelectorAll('[id="' + divId + '"]');
-        if (nodes.length === 0) {
-          console.warn('[PI GAM ART] Chybí DIV:', divId, slot.getAdUnitPath());
-          return false;
-        }
-        if (nodes.length > 1) {
-          // Duplicitní HTML ID musí opravit vývoj. Zde slot posíláme jen jednou.
-          console.warn('[PI GAM ART] Duplicitní DIV:', divId, 'počet:', nodes.length);
-        }
-        return true;
-      });
-
-      if (!presentSlots.length) {
-        console.warn('[PI GAM ART] Nenalezeny žádné vlastní reklamní pozice. Bez refresh.');
-        return;
-      }
-
-      // [20261201] Jediný první refresh; žádný automatický opakovaný refresh.
-      // Počet pozic není počet impresí; velikostní mappingy a LazyLoad rozhodnou o výdeji.
-      firstRefreshDone = true;
-      console.info('[PI GAM ART] První refresh', {
-        eventStatus: tcReady.eventStatus,
-        gdprApplies: tcReady.gdprApplies,
-        definedSlots: articleSlots.length,
-        presentSlots: presentSlots.length,
-        elapsedMs: Math.round(performance.now())
-      });
-      try {
-        pubads.refresh(presentSlots); // první refresh až po CMP a DOM
-      } catch (e) {
-        // Nikdy neposíláme náhradní request při chybě.
-        console.error('[PI GAM ART] Chyba prvního refresh:', e);
-      }
-    }
-
-    function onTcfEvent(tcData, success) {
-      if (!success || !tcData) {
-        tcReady = null;
-        console.warn('[PI GAM ART] TCF callback bez platných dat. Bez refresh.');
-        return;
-      }
-
-      // addEventListener může nejdříve vrátit neúplná data (stub/loading/cmpuishown).
-      var isReady = tcData.cmpStatus === 'loaded' &&
-        (tcData.eventStatus === 'tcloaded' || tcData.eventStatus === 'useractioncomplete') &&
-        (tcData.gdprApplies === false ||
-          (tcData.gdprApplies === true && typeof tcData.tcString === 'string' && tcData.tcString.length > 0));
-
-      var cmpLog = String(tcData.cmpStatus) + '/' + String(tcData.eventStatus) + '/' + isReady;
-      if (cmpLog !== lastCmpLog) {
-        lastCmpLog = cmpLog;
-        console.info('[PI GAM ART] TCF', cmpLog);
-      }
-
-      if (!isReady) {
-        tcReady = null;
-        return;
-      }
-
-      // Neuchováváme ani nelogujeme samotný TC string v této části.
-      tcReady = { eventStatus: tcData.eventStatus, gdprApplies: tcData.gdprApplies };
-      bridgeWaitStarted = null;
-
-      if (debug) {
-        var purposes = tcData.purpose && tcData.purpose.consents || {};
-        var vendors = tcData.vendor && tcData.vendor.consents || {};
-        console.log('[PI GAM ART] TCF consent flags', {
-          p1: purposes['1'] === true,
-          p3: purposes['3'] === true,
-          p4: purposes['4'] === true,
-          google755: vendors['755'] === true
-        });
-      }
-      scheduleFirstRefresh(0);
-    }
-
-    function waitForCMP() {
-      if (typeof window.__tcfapi === 'function') {
-        try {
-          // TCF 2.3 používá API version 2. Listener zůstává pro případ pozdní interakce.
-          // getTCData je zastaralé; po chybě NIKDY nevoláme refresh.
-          window.__tcfapi('addEventListener', 2, onTcfEvent);
-        } catch (e) {
-          console.warn('[PI GAM ART] Nelze registrovat TCF listener. Bez refresh.', e);
-        }
-      } else if (Date.now() - apiWaitStarted < apiTimeoutMs) {
-        setTimeout(waitForCMP, 250);
-      } else {
-        console.warn('[PI GAM ART] TCF API nedostupné po 60 s. Bez refresh.');
-      }
-    }
-
-    // Načtení všech HTML pozic, nikoliv čekání na obrázky nebo window.load.
-    if (!domReady) {
-      document.addEventListener('DOMContentLoaded', function () {
-        domReady = true;
-        scheduleFirstRefresh(0);
-      }, { once: true });
-    }
-
-    waitForCMP();  // <-- KRITICKÉ
-
-  });  // konec googletag.cmd.push
-</script>
+<script></script>
 
 <!-- =========================================================
      5. CSS pro PX
@@ -733,10 +113,7 @@ console.log('[GAM TELEMETRY] installed – console only. Use window._GAM_REQUEST
 <input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="u1DwYHPtomseKzceJYPcZ/Gvr9nooq6P6LMnytNy/OyD1m3B2OHTFx2sRlmeSRzA3AzF592S6hbG1J0PjEowmrPulslNZ2A1BFO2owztrlAk7yrV/lXJ4EYJmvZ43rBxQyfI17+QicW28Da8TmI7b3mWY/gCQTYHkMfFXVNeLywJ0JV2aLAmxVj0joJb6C6wQjpaaZZPcYi9WDlResoDyqeaHF8FQIcvi9LuQwQPmc1+/vseI40kERbhvI59rMtT4EdlEtHsXHeUaPr1zMSM7w==" />
 
 
-<script type="text/javascript">
-//<![CDATA[
-function volaniServeru(arg, context){WebForm_DoCallback('ctl00',arg,odpovedServeru,"",null,false); }//]]>
-</script>
+<script type="text/javascript"></script>
 
 <input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="7AA0C435" />
 	<div id="msgPlace" class="jGrowl center"></div>
@@ -807,9 +184,7 @@ function volaniServeru(arg, context){WebForm_DoCallback('ctl00',arg,odpovedServe
 		<div id="bannerLB" class="leaderboard advert"><!-- /23310023448/PI_LEA_ART -->
 <div id="advert-prahain" style="width:1px; height:1px; overflow:hidden; visibility:hidden;"></div>
 <div id='div-gpt-ad-1753112101078-0' style='min-width: 300px; min-height: 50px;'>
-  <script>
-    googletag.cmd.push(function() { googletag.display('div-gpt-ad-1753112101078-0'); });
-  </script>
+  <script></script>
 </div></div>
 
 		<div id="pnlArticleTitle" class="h1-title-container">
@@ -883,23 +258,12 @@ function volaniServeru(arg, context){WebForm_DoCallback('ctl00',arg,odpovedServe
 
 <div class="bottom-article-banner advert"><!-- /23310023448/PI_BAB_ART -->
 <div id='div-gpt-ad-1753113133484-0' style='min-width: 728px; min-height: 60px;'>
-  <script>
-    googletag.cmd.push(function() { googletag.display('div-gpt-ad-1753113133484-0'); });
-  </script>
+  <script></script>
 </div></div><!-- .bottom-article-banner -->
 				<div class="tools after-text">			<div class="dsk-link-cont">
 				<a href="https://www.prahain.cz/diskuse/zivot-v-praze/lavicky-pro-bezdomovce-nebo-hit-leta-novy-jirak-prosel-prvni-zkouskou-27728.html" class="szn-dsk-link">Diskuse <span id="dsk-count">0</span></a>
 			</div>
-			<script>
-				const diskuseCount = document.querySelector('#dsk-count');
-				if ( diskuseCount ) {
-					window.SZN.DiscussionLoader.load(['commentCount']).then(() => {
-						window.SZN.Discussion.discussionFetchCommentCount('www.prahain.cz/zivot-v-praze/lavicky-pro-bezdomovce-nebo-hit-leta-novy-jirak-prosel-prvni-zkouskou-27728.html').then(result => {
-							diskuseCount.innerHTML = result['www.prahain.cz/zivot-v-praze/lavicky-pro-bezdomovce-nebo-hit-leta-novy-jirak-prosel-prvni-zkouskou-27728.html'].commentCount;
-						});
-					});
-				}
-			</script>
+			<script></script>
 					<div class="socnet-iconz">
 						<a class="socnet thisclk icon-facebook like-button s_facebook"><span>Facebook</span></a>
 						<a class="socnet thisclk icon-twitter like-button s_twitter"><span>Twitter</span></a>
@@ -1054,9 +418,7 @@ function volaniServeru(arg, context){WebForm_DoCallback('ctl00',arg,odpovedServe
 				<div class="advert">
 <!-- /23310023448/PI_SS_ART_1 -->
 <div id='div-gpt-ad-1753112698368-0' style='min-width: 120px; min-height: 50px;'>
-  <script>
-    googletag.cmd.push(function() { googletag.display('div-gpt-ad-1753112698368-0'); });
-  </script>
+  <script></script>
 </div></div><!-- .advert -->
 
 				</div><!-- .rsekce -->
@@ -1110,9 +472,7 @@ function volaniServeru(arg, context){WebForm_DoCallback('ctl00',arg,odpovedServe
 <!-- /23310023448/PI_BA_ART -->
 <!-- pozor, chyba v pojmenování adunit, jde o BottomWallpaper -->
 <div id='div-gpt-ad-1753114477551-0' style='min-width: 300px; min-height: 50px;'>
-  <script>
-    googletag.cmd.push(function() { googletag.display('div-gpt-ad-1753114477551-0'); });
-  </script>
+  <script></script>
 </div>
 </div><!-- .advert -->
 
@@ -1175,9 +535,7 @@ function volaniServeru(arg, context){WebForm_DoCallback('ctl00',arg,odpovedServe
 			<div id="sznBBB" class="footer-banner advert">
 				<!-- /23310023448/PI_BBB_ART -->
 <div id='div-gpt-ad-1753114986394-0' style='min-width: 300px; min-height: 50px;'>
-  <script>
-    googletag.cmd.push(function() { googletag.display('div-gpt-ad-1753114986394-0'); });
-  </script>
+  <script></script>
 </div>
 
 				<div class="cistic"></div>
@@ -1234,104 +592,19 @@ function volaniServeru(arg, context){WebForm_DoCallback('ctl00',arg,odpovedServe
 
 
 	<script type="text/javascript" src="js/base.min.js?22"></script>
-	<script type="text/javascript">var pozice=[],pgtype='clk',cpbIsEnable=true,webType='10.1',sdEnb=true,selDayJS;console.log('adsSeznam: False');</script>
+	<script type="text/javascript"></script>
 	<script type="text/javascript" src="js/jquery.socialshare.js?22"></script>
 	
 	<script type="text/javascript" src="js/jquery.fancybox.pack.js"></script>
 	<script type="text/javascript" src="js/jquery.fancybox-media.js"></script>
 	<script type="text/javascript" src="js/jquery.fancybox-thumbs.js"></script>
 
-	<script type="text/javascript">
-
-
-		var raCode1, raCode2 = '';
-
-		/* R2B2 ra-fce */
-		function relatedArticleSM(r2b2ID) {
-			switch (r2b2ID) {
-				case 'ID-from-r2b2-1234':	//r2b2-1234
-					$('#ra-r2b2-code1').html(raCode1); $('#ra-r2b2-code1').attr('id', 'ra-code1');
-					break;
-				case 'ID-from-r2b2-5678':	//r2b2-5678
-					$('#ra-r2b2-code2').html(raCode2); $('#ra-r2b2-code2').attr('id', 'ra-code2');
-					break;
-			}
-		}
-
-		function fixYTvid() {
-			$('#article iframe').each(function () {
-				$ifrm = $(this);
-				isrc = $ifrm.attr('src');
-				poz = isrc.indexOf('youtube.com');
-				if (poz > 0) {
-					$ifrm.removeAttr('width').removeAttr('height').wrap('<div class="vid-resp" />');
-				} else {
-					poz = isrc.indexOf('facebook.com');
-					if (poz > 0) $ifrm.removeAttr('width').removeAttr('height').css('height','100%').wrap('<div class="vid-resp-fb" />');
-				}
-			});
-		}
-
-
-
-
-		$(document).ready(function () {
-
-			if ($('.rel-vote-answer input:radio').length) { $('.rel-vote-answer input:radio').uniform(); }
-			
-			if ($('.tts-articles').length) {
-				$('.tts-articles').easyTicker({
-					direction: 'up',
-					easing: 'swing',
-					speed: 'slow',
-					interval: 5000,
-					height: '30px',
-					visible: 1,
-					mousePause: true
-					//controls: {
-					//	up: '.up',
-					//	down: '.down',
-					//	toggle: '.toggle',
-					//	stopText: 'Stop !!!'
-					//}
-				});
-			};
-
-			$('#article p img').each(function () {
-				$img = $(this);
-				iW = $img.attr('width');
-				if (parseInt(iW) > 700) $img.addClass('img-responsive');
-			}); // article image
-
-			if (isMobile.any()) fixYTvid();
-
-		}); // document.ready
-
-		$(window).on('load', function () {
-
-			let sznTM = setTimeout(function () {
-				if ($('.recass-entities').length) {
-					$('<div class="szn-rcm-note">(součástí bloku jsou i reklamní sdělení, která nejsou redakčního charakteru)</div>').insertBefore($('.recass-entities'));
-				} else {
-					console.log('recass-entities not exists');
-				}
-				clearTimeout(sznTM);
-			}, 1000);
-
-		}); // window.load
-
-	</script>
+	<script type="text/javascript"></script>
 	<div id="cphJS_pnlJSsub">
-	<script type="text/javascript">raCode1='<div class="related-article-cont" style="background-image:url(\'https://www.prahain.cz/images/theme/thumbs/t1-20211215155320_FOTO_Betlemske_svetlo_2_2.jpg\');"><a class="related-article-link" href="https://www.prahain.cz/zivot-v-praze/betlemske-svetlo-dorazi-do-prahy-lide-ho-ziskaji-na-rade-mist-29716.html"><p class="related-article-title">Betlémské světlo dorazí do&nbsp;Prahy. Lidé ho získají na&nbsp;řadě&#8230;</p></a></div>';</script><script type="text/javascript">relatedArticleSM('ID-from-r2b2-1234');</script><script type="text/javascript">raCode2='<div class="related-article-cont" style="background-image:url(\'https://www.prahain.cz/images/theme/thumbs/t1-20261218152906__MGL9278_2.jpg\');"><a class="related-article-link" href="https://www.prahain.cz/zivot-v-praze/nenavstevujte-prahu-varuji-turiste-po-prosincove-navsteve-metropole-29751.html"><p class="related-article-title">„Nejezděte do&nbsp;Prahy!“ varují turisté po&nbsp;prosincové návštěvě&#8230;</p></a></div>';</script><script type="text/javascript">relatedArticleSM('ID-from-r2b2-5678');</script><script type="application/ld+json">
-{
-"@context": "http://schema.org",
-"@type": "NewsArticle",
-"discussionUrl": "https://www.prahain.cz/diskuse/zivot-v-praze/lavicky-pro-bezdomovce-nebo-hit-leta-novy-jirak-prosel-prvni-zkouskou-27728.html"
-}
-</script>
+	<script type="text/javascript"></script><script type="text/javascript"></script><script type="text/javascript"></script><script type="text/javascript"></script><script type="application/ld+json"></script>
 
 </div>
-	<script>sznRecass.getRecommendationsByTags();</script>
+	<script></script>
 	<script type="text/javascript" src="js/script.js?2604"></script>
 	
 	<script type="text/javascript" src="js/jquery.init.js?2112"></script>
@@ -1355,213 +628,7 @@ function volaniServeru(arg, context){WebForm_DoCallback('ctl00',arg,odpovedServe
      Rollback: původní blok 6 a 7 v archivu.
      ========================================================= -->
 
-<script>
-(function () {
-    'use strict';
-
-    /*
-      Tento blok se načítá pouze u sznUser=false.
-      Musí čekat na CMP (__CMP_READY__) a platný stav TCF.
-      Musí respektovat Newsfeed režim (sznUser=true: žádné třetí strany).
-      [20261201] PX a R2B2 samostatně vyhodnocují TC string.
-      Caroda má původní integrační nastavení; loader čeká na CMP/TCF.
-      Tento loader nevynucuje PA ani nPA a neuděluje žádný souhlas.
-    */
-
-    // [20261201] Bez výslovného NonSU režimu nic nenačítáme.
-    if (typeof sznUser === 'undefined' || sznUser !== false) {
-        console.info('[PI ADS] Mimo NonSU režim – třetí strany nenačítám.');
-        return;
-    }
-
-    // [20261201] Jediná inicializace loaderu na jeden pageview.
-    if (window._PI_NONSU_THIRDPARTY_INITIALIZED_) return;
-    window._PI_NONSU_THIRDPARTY_INITIALIZED_ = true;
-
-    var started = false;
-    var tcReady = false;
-    var listenerId = null;
-    var startTimer = null;
-    var apiWaitStarted = Date.now();
-    var bridgeWaitStarted = null;
-    var API_TIMEOUT_MS = 60000;
-    var BRIDGE_TIMEOUT_MS = 10000;
-
-    // =========================================================
-    // Pomocná funkce – načtení a diagnostika jednotlivého skriptu
-    // =========================================================
-    function loadScript(name, src, options) {
-        options = options || {};
-        var script = document.createElement('script');
-        script.async = true;
-        script.src = src;
-        // [V1.04] Volitelné atributy a cílový element pro původní integraci Caroda.
-        if (options.crossOrigin) script.crossOrigin = options.crossOrigin;
-        if (options.defer === true) script.defer = true;
-
-        script.onload = function () {
-            console.info('[PI ADS] Skript načten: ' + name);
-        };
-        script.onerror = function () {
-            console.warn('[PI ADS] Chyba načtení skriptu: ' + name);
-        };
-
-        try {
-            (options.target || document.body).appendChild(script);
-            console.info('[PI ADS] Načítám: ' + name);
-        } catch (e) {
-            console.warn('[PI ADS] Nelze vložit skript: ' + name, e);
-        }
-        // [20261201] Žádný automatický retry, aby nevznikaly duplicitní reklamy.
-        // Načtení skriptu samo o sobě neznamená reklamní impresi.
-    }
-
-    // =========================================================
-    // Spuštění reklamních partnerů – pouze jednou po CMP
-    // =========================================================
-    function loadThirdPartyAds() {
-        if (started || !tcReady || window.__CMP_READY__ !== true) return;
-
-        // [20261201] Opětovná kontrola NonSU těsně před spuštěním.
-        if (typeof sznUser === 'undefined' || sznUser !== false) return;
-        started = true;
-
-        console.info('[PI ADS] CMP/TCF připraven – spouštím reklamní formáty NonSU.');
-
-        // =========================================================
-        // 1) Sticky reklama (Performax / R2B2) – dle sudé/liché vteřiny
-        // [V1.03] Striktní alternace; při zakomentování jedné větve
-        // ji druhý partner nenahrazuje. Typ zařízení hlídají partneři.
-        // =========================================================
-        var evenSecond = new Date().getSeconds() % 2 === 0;
-
-        if (evenSecond) {
-            loadScript('Performax AutoAds',
-                'https://cdn.performax.cz/yi/adsbypx/px_autoads.js?aab=ulite');
-        } else {
-            loadScript('R2B2 Sticky Mobile',
-                'https://delivery.r2b2.cz/get/prahain.cz/generic/sticky/mobile');
-        }
-
-        // =========================================================
-        // 2) R2B2 Branding – načítá se vždy
-        // [V1.03] R2B2 má prioritu v hierarchii brandingu.
-        // Stávající fallback CMS a GAM ani jeho volání neměníme.
-        // Pro vypnutí zakomentovat celé následující volání loadScript.
-        // =========================================================
-        loadScript('R2B2 Branding',
-            'https://delivery.r2b2.cz/get/prahain.cz/generic/branding');
-
-        // =========================================================
-        // 3) R2B2 Vignette – načítá se vždy
-        // Pro vypnutí zakomentovat celé následující volání loadScript.
-        // =========================================================
-        loadScript('R2B2 Vignette Mobile',
-            'https://delivery.r2b2.cz/get/prahain.cz/generic/vignette/mobile');
-
-        // =========================================================
-        // 4) Caroda video player – pouze detail článku, vždy po CMP/TCF
-        // [V1.04] Původní URL, crossOrigin, defer a vložení do HEAD zachovány.
-        // Dynamicky vložený skript je asynchronní; defer zde negarantuje pořadí.
-        // Pro vypnutí zakomentovat celé následující volání loadScript.
-        // =========================================================
-        loadScript('Caroda Video Player',
-            'https://publisher.caroda.io/videoPlayer/caroda.min.js?ctok=0f18e94b05474967666a52',
-            { target: document.head, crossOrigin: 'anonymous', defer: true });
-
-        // [20261201] Loader již nepotřebuje vlastní TCF listener.
-        // Listenerů samotných reklamních partnerů se nedotýkáme.
-        if (listenerId !== null) {
-            try {
-                window.__tcfapi('removeEventListener', 2, function (success) {
-                    if (!success) console.warn('[PI ADS] TCF listener nelze odebrat.');
-                }, listenerId);
-            } catch (e) {
-                console.warn('[PI ADS] Chyba při odebrání TCF listeneru.', e);
-            }
-        }
-    }
-
-    // =========================================================
-    // [20261201] Návaznost na společný CMP bridge v HEAD
-    // Kontrolu odložíme, aby doběhly synchronní CMP callbacky.
-    // Krátké omezené čekání jen při platném TCF a dosud nehotovém bridge.
-    // =========================================================
-    function scheduleStart(delay) {
-        if (started || !tcReady || startTimer !== null) return;
-        startTimer = setTimeout(function () {
-            startTimer = null;
-            if (started || !tcReady) return;
-
-            if (window.__CMP_READY__ === true) {
-                loadThirdPartyAds();
-                return;
-            }
-
-            if (bridgeWaitStarted === null) bridgeWaitStarted = Date.now();
-            if (Date.now() - bridgeWaitStarted < BRIDGE_TIMEOUT_MS) {
-                scheduleStart(100);
-            } else {
-                console.warn('[PI ADS] TCF připraven, ale CMP bridge není ready. Bez spuštění reklam.');
-            }
-        }, delay);
-    }
-
-    // =========================================================
-    // [20261201] TCF API v2 – čekání na platný stav CMP
-    // Nezaměňujeme platný TC string za souhlas se všemi účely.
-    // Čekání na vlastní rozhodnutí uživatele nemá časový limit.
-    // =========================================================
-    function onTcfEvent(tcData, success) {
-        if (started) return;
-
-        if (success && tcData && tcData.listenerId != null) {
-            listenerId = tcData.listenerId;
-        }
-
-        tcReady = !!(success && tcData && tcData.cmpStatus === 'loaded' &&
-            (tcData.eventStatus === 'tcloaded' || tcData.eventStatus === 'useractioncomplete') &&
-            (tcData.gdprApplies === false ||
-                (tcData.gdprApplies === true &&
-                    typeof tcData.tcString === 'string' && tcData.tcString.length > 0)));
-
-        if (!tcReady) {
-            if (startTimer !== null) {
-                clearTimeout(startTimer);
-                startTimer = null;
-            }
-            bridgeWaitStarted = null;
-            if (!success) console.warn('[PI ADS] TCF callback bez platných dat.');
-            return;
-        }
-
-        // [20261201] Žádná vlastní kontrola Purpose 1 ani vendor ID.
-        // Loader nevynucuje PA/nPA; výdej řeší jednotliví partneři.
-        // TC string nelogujeme ani neukládáme.
-        bridgeWaitStarted = null;
-        console.info('[PI ADS] TCF připraven: ' + tcData.eventStatus);
-        scheduleStart(0);
-    }
-
-    function waitForTcfApi() {
-        if (typeof window.__tcfapi === 'function') {
-            try {
-                window.__tcfapi('addEventListener', 2, onTcfEvent);
-            } catch (e) {
-                console.warn('[PI ADS] Nelze registrovat TCF listener. Bez spuštění reklam.', e);
-            }
-        } else if (Date.now() - apiWaitStarted < API_TIMEOUT_MS) {
-            // Omezené čekání pouze na dostupnost samotného API.
-            setTimeout(waitForTcfApi, 250);
-        } else {
-            console.warn('[PI ADS] TCF API nedostupné po 60 s. Bez spuštění reklam.');
-        }
-    }
-
-    console.info('[PI ADS] NonSU loader připraven – čekám na CMP/TCF.');
-    waitForTcfApi();
-})();
-</script>
+<script></script>
 
 <!-- =========================================================
      7. TELEMETRY 20260624 v002
@@ -1569,38 +636,10 @@ function volaniServeru(arg, context){WebForm_DoCallback('ctl00',arg,odpovedServe
 
 <!-- Core Web Vitals Custom event pro GA4 
 <script src="https://unpkg.com/web-vitals@3.3.0/dist/web-vitals.iife.js" defer></script>
-<script defer>
-  window.addEventListener('load', function () {
-    function sendToGA(metric) {
-      if (typeof gtag === 'function') {
-        gtag('event', 'web_vitals', {
-          event_category: 'Web Vitals',
-          event_label: metric.name,
-          value: Math.round(metric.name === 'CLS' ? metric.delta * 1000 : metric.delta),
-          metric_id: metric.id
-        });
-      }
-    }
-
-    if (window.webVitals) {
-      webVitals.getLCP(sendToGA);
-      webVitals.getCLS(sendToGA);
-      webVitals.getINP(sendToGA);
-    }
-  });
-</script> -->
+<script defer></script> -->
 
 	<!-- (C)2000-2025 Gemius SA - gemiusPrism  / prahain.cz/Default section -->
-	<script type="text/javascript">
-	var pp_gemius_identifier = 'p4CQ0jeyt9Rxf6ySpHTLGpaG7FQF23irYJBXvAXEV2b.I7';
-	var pp_gemius_use_cmp = true;
-	// lines below shouldn't be edited
-	function gemius_pending(i) { window[i] = window[i] || function() {var x = window[i+'_pdata'] = window[i+'_pdata'] || []; x[x.length]=Array.prototype.slice.call(arguments, 0);};};
-	(function(cmds) { var c; while(c = cmds.pop()) gemius_pending(c)})(['gemius_cmd', 'gemius_hit', 'gemius_event', 'gemius_init', 'pp_gemius_hit', 'pp_gemius_event', 'pp_gemius_init']);
-	window.pp_gemius_cmd = window.pp_gemius_cmd || window.gemius_cmd;
-	(function(d,t) {try {var gt=d.createElement(t),s=d.getElementsByTagName(t)[0],l='http'+((location.protocol=='https:')?'s':''); gt.setAttribute('async','async');
-	gt.setAttribute('defer','defer'); gt.src=l+'://spir.hit.gemius.pl/xgemius.min.js'; s.parentNode.insertBefore(gt,s);} catch (e) {}})(document,'script');
-	</script>
+	<script type="text/javascript"></script>
 </form>
 </body>
 </html>

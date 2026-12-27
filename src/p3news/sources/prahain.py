@@ -28,7 +28,6 @@ DROP = [
     '//div[contains(@class, "tools")]',
     '//div[@class="clk-image"]',
     '//div[@class="related-articles"]',
-    '//div[@class="galerie-related"]',
     # Paragraphs which are just links to other articles, then their heading
     f"//p[preceding-sibling::{READ_NEXT}][normalize-space()=normalize-space(.//a)]",
     f"//{READ_NEXT}",

@@ -66,17 +66,17 @@ def build(feed_path: Path, articles_path: Path, wait: float):
     failed_sources = []
     failed_articles = []
     with create_client() as client:
-        for name, source in SOURCES.items():
-            logger.info(f"Fetching {name}")
+        for slug, source in SOURCES.items():
+            logger.info(f"Fetching {slug}")
             try:
                 articles = fetch_articles(client, source, today, wait)
                 source_stories, broken = fetch_stories(
-                    client, name, source, articles, feed_path.parent, wait
+                    client, slug, source, articles, feed_path.parent, wait
                 )
                 source_images = fetch_images(client, source_stories, wait)
             except Exception:  # one broken source mustn't stop the others
-                logger.exception(f"Source {name} failed")
-                failed_sources.append(name)
+                logger.exception(f"Source {slug} failed")
+                failed_sources.append(slug)
             else:
                 logger.info(f"Found {len(source_stories)} articles")
                 stories.extend(source_stories)
