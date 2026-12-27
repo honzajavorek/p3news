@@ -8,6 +8,8 @@ Opinion pieces on praha3.cz have one of two generic pictures, for the coalition 
 
 ## The picture
 
+Replaced by [centered portraits](2026-12-27-centered-portraits-design.md).
+
 - The article keeps its picture. If we have a photo of the author, it's drawn over the picture in a circle in the bottom right corner.
 - For a picture of 600×337 px, which is what praha3.cz has: the circle is 156 px wide including a 10 px border, 20 px from the right and bottom edges. For other sizes, everything scales with the shorter side of the picture divided by 337.
 - The border is light mint `#A4E7CD`, the color of lines in both generic pictures. White got lost next to white backgrounds of the photos, dark green next to the picture of the coalition.
