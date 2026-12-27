@@ -8,6 +8,7 @@ from mastodon import Mastodon
 from slugify import slugify
 
 from p3news.models import Article
+from p3news.portraits import MEDIA_TYPE
 from p3news.web import download
 
 
@@ -53,7 +54,12 @@ def post_articles(
     for article in choose_articles(articles, fetch_posted_urls(mastodon), limit):
         logger.info(f"Posting {article.url}")
         media_ids = []
-        if article.image_url:
+        if article.image_path:
+            media = mastodon.media_post(
+                BytesIO(article.image_path.read_bytes()), MEDIA_TYPE
+            )
+            media_ids.append(media["id"])
+        elif article.image_url:
             image = download(web, article.image_url)
             content_type = image.headers["Content-Type"]
             if is_attachable(content_type):

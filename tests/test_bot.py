@@ -24,6 +24,7 @@ class MastodonServer(BaseAdapter):
         ]
         self.posted: list[str] = []
         self.uploads = 0
+        self.upload_bodies: list[bytes] = []
 
     def send(self, request, **kwargs):
         url = httpx2.URL(request.url)
@@ -48,6 +49,7 @@ class MastodonServer(BaseAdapter):
                 data = {"id": "2000", "content": ""}
             case "POST", "/api/v2/media":
                 self.uploads += 1
+                self.upload_bodies.append(request.body)
                 data = {"id": "3000", "url": f"{SERVER_URL}/media"}
             case _:
                 raise AssertionError(f"Unexpected request: {request.method} {url}")
@@ -67,6 +69,13 @@ def connect(server: MastodonServer) -> Mastodon:
     session = requests.Session()
     session.mount(SERVER_URL, server)
     return Mastodon(api_base_url=SERVER_URL, access_token="token", session=session)
+
+
+def failing_web():
+    def handler(request):
+        raise AssertionError(f"Unexpected download: {request.url}")
+
+    return create_client(httpx2.MockTransport(handler))
 
 
 def web(content_type: str = "image/webp"):
@@ -110,6 +119,29 @@ def test_image_is_attached_unless_svg(create_article, content_type, uploads):
     post_articles(connect(server), web(content_type), [article], limit=1)
 
     assert (len(server.posted), server.uploads) == (1, uploads)
+
+
+def test_edited_picture_is_uploaded_from_disk(create_article, tmp_path):
+    path = tmp_path / "a.webp"
+    path.write_bytes(b"edited")
+    server = MastodonServer([])
+    article = create_article(image_url="https://example.com/a.webp", image_path=path)
+
+    post_articles(connect(server), failing_web(), [article], limit=1)
+
+    assert (len(server.posted), server.uploads) == (1, 1)
+    assert b"edited" in server.upload_bodies[0]
+
+
+def test_missing_edited_picture_is_an_error(create_article, tmp_path):
+    server = MastodonServer([])
+    article = create_article(
+        image_url="https://example.com/a.webp", image_path=tmp_path / "missing.webp"
+    )
+
+    with pytest.raises(FileNotFoundError):
+        post_articles(connect(server), failing_web(), [article], limit=1)
+    assert (server.posted, server.uploads) == ([], 0)
 
 
 def test_unexpected_image_type_is_an_error(create_article):
