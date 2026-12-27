@@ -11,7 +11,8 @@ from p3news.events import Event
 class Calendar(Protocol):
     NAME: str
 
-    # How the calendar of Praha 3 calls places whose events are in this calendar
+    # How the calendar of Praha 3 calls places whose events are in this calendar,
+    # it's then ignored for them
     VENUES: Sequence[str]
 
     def get_urls(self, first_day: date, last_day: date) -> list[str]: ...
@@ -22,7 +23,6 @@ class Calendar(Protocol):
     def parse(self, item: Tag, today: date) -> Event | None: ...
 
 
-# The other calendars are compared with the one of Praha 3 to find duplicates
 CALENDARS: dict[str, Calendar] = {
     "praha3": praha3,
     "ulita": ulita,

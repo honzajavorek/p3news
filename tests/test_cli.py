@@ -392,7 +392,7 @@ def test_build_merges_calendars(build_calendars):
     )
 
     assert result.exit_code == 0, result.output
-    assert titles == ["Jóga — Venue", "Kvíz"]
+    assert titles == ["Jóga", "Kvíz"]
 
 
 def test_build_leaves_out_distant_events(build_calendars):

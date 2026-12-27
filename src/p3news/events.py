@@ -3,12 +3,11 @@ from collections.abc import Mapping, Sequence
 from datetime import date, time
 
 from pydantic import BaseModel
-from slugify import slugify
 
 
 logger = logging.getLogger(__name__)
 
-# Slug of the calendar which lists events of the others as well
+# Slug of the calendar which lists events at venues of the others as well
 CITY = "praha3"
 
 
@@ -40,16 +39,27 @@ def soonest_first(events: list[Event]) -> list[Event]:
 def merge_calendars(
     events: Mapping[str, list[Event]], venues: Mapping[str, Sequence[str]]
 ) -> list[Event]:
-    """Merge events of calendars, given by slugs, without duplicates"""
-    events = {slug: drop_repeated(events[slug]) for slug in events}
-    city_events = events.get(CITY, [])
+    """Merge events of calendars, given by slugs
+
+    Events of the city at venues which have their own calendar are left out.
+    """
+    own_venues = {venue for names in venues.values() for venue in names}
     merged = []
     for slug, calendar_events in events.items():
         if slug == CITY:
-            merged += calendar_events
-        else:
-            merged += drop_duplicates(calendar_events, city_events, venues[slug])
+            calendar_events = drop_venues(calendar_events, own_venues)
+        merged += drop_repeated(calendar_events)
     return merged
+
+
+def drop_venues(city_events: list[Event], venues: set[str]) -> list[Event]:
+    """Leave out events whose titles end with any of the venues"""
+    return [event for event in city_events if get_venue(event) not in venues]
+
+
+def get_venue(city_event: Event) -> str | None:
+    _, separator, venue = city_event.title.rpartition(" — ")
+    return venue if separator else None
 
 
 def drop_repeated(events: list[Event]) -> list[Event]:
@@ -63,28 +73,3 @@ def drop_repeated(events: list[Event]) -> list[Event]:
         else:
             unique.append(event)
     return unique
-
-
-def drop_duplicates(
-    events: list[Event], city_events: list[Event], venues: Sequence[str]
-) -> list[Event]:
-    """Leave out events of a venue which are in the calendar of the city as well"""
-    return [
-        event
-        for event in events
-        if not any(is_same(event, city_event, venues) for city_event in city_events)
-    ]
-
-
-def is_same(event: Event, city_event: Event, venues: Sequence[str]) -> bool:
-    city_title, separator, venue = city_event.title.rpartition(" — ")
-    if not separator or venue not in venues:
-        return False
-    if not event.starts_on <= city_event.starts_on <= event.ends_on:
-        return False
-    if event.starts_at and city_event.starts_at != event.starts_at:
-        return False
-    words = set(slugify(event.title).split("-"))
-    city_words = set(slugify(city_title).split("-"))
-    shared_count = len(words & city_words)
-    return shared_count >= min(len(words), len(city_words)) / 2

@@ -2,10 +2,8 @@ from datetime import date, time
 
 import pytest
 
-from p3news.calendars import atrium, novatrojka, ulita, vozovna
 from p3news.events import (
     Event,
-    drop_duplicates,
     drop_repeated,
     keep_upcoming,
     merge_calendars,
@@ -52,89 +50,6 @@ def test_soonest_first():
     ]
 
 
-@pytest.mark.parametrize(
-    ("title", "city_title", "venues"),
-    [
-        (
-            "Kondiční cvičení (možno s dětmi do 1 roku) leden I.",
-            "Kondiční cvičení s dětmi — Komunitní centrum Hasičárna",
-            ulita.VENUES,
-        ),
-        ("PUB KVÍZ - leden", "Pub kvíz — Komunitní centrum Hasičárna", ulita.VENUES),
-        (
-            "Keramická dílna STŘEVÍC",
-            "Keramická dílna Střevíc — DDM Praha 3 Ulita",
-            ulita.VENUES,
-        ),
-        (
-            "Rodiče dětí do 1 roku",
-            "Podpůrná skupina pro rodiče do 1 roku — Nová Trojka",
-            novatrojka.VENUES,
-        ),
-        (
-            "Louis Sclavis a Benjamin Moussay",
-            "Koncert Louis Sclavis a Benjamin Moussay — Atrium Žižkov",
-            atrium.VENUES,
-        ),
-        (
-            "Kurz fermentace – kimči",
-            "Kurz fermentace: Kimči — KC Vozovna",
-            vozovna.VENUES,
-        ),
-    ],
-)
-def test_event_listed_by_the_city_is_duplicate(title, city_title, venues):
-    city = [create_event(city_title, starts_at=time(9))]
-
-    assert drop_duplicates([create_event(title)], city, venues) == []
-
-
-@pytest.mark.parametrize(
-    ("city_title", "kwargs"),
-    [
-        ("Jóga v rovnováze — Atrium Žižkov", {}),
-        ("Jóga v rovnováze", {}),
-        ("Grafická dílna — Komunitní centrum Hasičárna", {}),
-        (
-            "Jóga v rovnováze — Komunitní centrum Hasičárna",
-            {"starts_on": date(2027, 1, 6)},
-        ),
-        (
-            "Jóga v rovnováze — Komunitní centrum Hasičárna",
-            {"starts_at": time(10)},
-        ),
-    ],
-    ids=["other venue", "no venue", "other title", "other day", "other time"],
-)
-def test_different_event_is_not_duplicate(city_title, kwargs):
-    event = create_event("Jóga v rovnováze", starts_at=time(9))
-    city = [create_event(city_title, **({"starts_at": time(9)} | kwargs))]
-
-    assert drop_duplicates([event], city, ulita.VENUES) == [event]
-
-
-def test_event_for_several_days_is_duplicate_of_one_of_them():
-    event = create_event("Keramická dílna", ends_on=date(2027, 1, 12))
-    city = [
-        create_event("Keramická dílna — DDM Praha 3 Ulita", starts_on=date(2027, 1, 12))
-    ]
-
-    assert drop_duplicates([event], city, ulita.VENUES) == []
-
-
-@pytest.mark.parametrize(
-    ("title", "is_duplicate"),
-    [("Jóga ráno venku dnes", True), ("Jóga zítra venku dnes", False)],
-)
-def test_duplicates_share_at_least_half_of_words(title, is_duplicate):
-    event = create_event(title)
-    city = [create_event("Jóga ráno pro seniory — Komunitní centrum Hasičárna")]
-
-    remaining = drop_duplicates([event], city, ulita.VENUES)
-
-    assert remaining == ([] if is_duplicate else [event])
-
-
 def test_event_listed_twice_is_there_once():
     first = create_event("Jóga", url="https://example.com/8856", starts_at=time(19))
     second = create_event("Jóga", url="https://example.com/8857", starts_at=time(19))
@@ -173,19 +88,33 @@ def test_merge_calendars_drops_repeated_events():
     assert merge_calendars({"praha3": [first, second]}, {"praha3": []}) == [first]
 
 
-def test_merge_calendars():
-    city_event = create_event("Jóga — Venue")
-    other_event = create_event("Kvíz")
+def test_merge_calendars_ignores_the_city_at_venues_with_own_calendar():
+    cinema_event = create_event("Jóga — Kino Aero")
+    event = create_event("Jóga")
+    city_events = [
+        cinema_event,
+        create_event("Jóga — Venue"),
+        create_event("Only the city has it — Venue"),
+        create_event("Jóga — Other hall — Venue"),
+        create_event("Jóga — Second venue"),
+    ]
 
     merged = merge_calendars(
-        {"praha3": [city_event], "venue": [create_event("Jóga"), other_event]},
-        {"praha3": [], "venue": ["Venue"]},
+        {"praha3": city_events, "venue": [event]},
+        {"praha3": [], "venue": ["Venue", "Second venue"]},
     )
 
-    assert merged == [city_event, other_event]
+    assert merged == [cinema_event, event]
 
 
-def test_merge_calendars_without_the_city():
-    event = create_event("Jóga")
+@pytest.mark.parametrize("title", ["Jóga", "Venue", "Jóga — Venue Bar", "Venue — Jóga"])
+def test_merge_calendars_matches_the_exact_venue(title):
+    event = create_event(title)
 
-    assert merge_calendars({"venue": [event]}, {"venue": ["Venue"]}) == [event]
+    assert merge_calendars({"praha3": [event]}, {"venue": ["Venue"]}) == [event]
+
+
+def test_merge_calendars_ignores_the_city_even_if_the_venue_failed():
+    city_event = create_event("Jóga — Venue")
+
+    assert merge_calendars({"praha3": [city_event]}, {"venue": ["Venue"]}) == []

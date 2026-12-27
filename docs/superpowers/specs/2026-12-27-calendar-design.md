@@ -15,9 +15,9 @@ The index has two sections, "Zprávy" with the articles and "Kalendář" with ev
 
 ## Duplicates
 
-Praha 3 lists many events of the others as well, with times and with the venue at the end of the title. An event of another calendar is left out if Praha 3 has one at the same venue on the same day, at the same time (if both have it), and sharing at least half of the words of the shorter title. If in doubt, both stay.
+Praha 3 lists many events of the others as well, with the venue at the end of the title. Honza's rule: if we have a calendar of an institution, only that one counts and events of Praha 3 at its venues are ignored. That's so even if Praha 3 has an event or a time which the institution doesn't have, or if the calendar of the institution can't be downloaded. Institutions without their own calendar here, like Kino Aero, stay in through Praha 3.
 
-A calendar can also list the same event twice by mistake, under two URLs. On 2026-12-27 Praha 3 did it with one of 170. Only the first one stays if everything but the URL is the same. Events which repeat on other days or at other times all stay.
+A calendar can list the same event twice by mistake, under two URLs. On 2026-12-27 Praha 3 did it with one of 170. Only the first one stays if everything but the URL is the same. Events which repeat on other days or at other times all stay.
 
 ## Errors
 
