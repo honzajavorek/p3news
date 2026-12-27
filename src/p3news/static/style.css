@@ -1,0 +1,110 @@
+html {
+  --ink: #1a1a1a;
+  --paper: #faf7f0;
+
+  color: var(--ink);
+  background-color: var(--paper);
+  font-family: Georgia, "Times New Roman", serif;
+  line-height: 1.5;
+}
+
+body {
+  max-inline-size: 38rem;
+  margin: 0 auto;
+  padding: 0 1rem 2rem;
+  overflow-wrap: break-word;
+}
+
+a {
+  color: inherit;
+}
+
+header {
+  margin-block: 1rem;
+  border-block: 0.25rem double;
+  font-size: 3rem;
+  font-weight: bold;
+  line-height: 1.25;
+  text-align: center;
+
+  & a {
+    display: block;
+    text-decoration: none;
+  }
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+}
+
+h1 {
+  margin-block: 0.5rem;
+  font-size: 1.75rem;
+}
+
+header h1 {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+h2 {
+  margin-block: 2rem 0.5rem;
+  font-size: 1.25rem;
+}
+
+small {
+  display: block;
+  font-size: 0.875rem;
+}
+
+img {
+  display: block;
+  max-inline-size: 100%;
+  margin-block: 1rem;
+  filter: grayscale(100%);
+}
+
+blockquote {
+  margin-inline: 0;
+  padding-inline-start: 1rem;
+  border-inline-start: 0.25rem double;
+}
+
+table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.25rem 0.5rem;
+  border: 0.0625rem solid;
+  text-align: start;
+}
+
+.lead {
+  font-weight: bold;
+}
+
+.listing {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & li {
+    padding-block: 0.75rem;
+    border-block-start: 0.0625rem solid;
+  }
+
+  & a {
+    display: block;
+    font-size: 1.25rem;
+    font-weight: bold;
+    line-height: 1.25;
+    text-decoration: none;
+  }
+}

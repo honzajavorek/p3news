@@ -16,7 +16,7 @@
       "display": ["block"]
     },
     "font-weight-notation": "named-where-possible",
-    "function-allowed-list": ["var", "min"],
+    "function-allowed-list": ["var", "grayscale"],
     "max-nesting-depth": 1,
     "property-disallowed-list": [
       "/^animation/",

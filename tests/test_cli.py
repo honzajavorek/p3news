@@ -16,7 +16,7 @@ from pydantic import TypeAdapter
 from p3news import cli
 from p3news.events import Event
 from p3news.models import Article, Story
-from p3news.pages import SITE_URL, article_path
+from p3news.pages import SITE_URL, STYLESHEET, article_path
 from p3news.web import create_client
 
 
@@ -111,6 +111,10 @@ def test_build_writes_pages(build, create_article):
     [link] = re.findall(r'href="(a/up/[^"]+)"', index)
     page = (feed_path.parent / link).read_text(encoding="utf-8")
     assert SECOND_PARAGRAPH in page
+    [stylesheet] = re.findall(r'<link rel="stylesheet" href="([^"]+)"', page)
+    css = (feed_path.parent / link).parent / stylesheet
+    assert css.resolve() == (feed_path.parent / "style.css").resolve()
+    assert css.read_bytes() == STYLESHEET.read_bytes()
     [link_back] = re.findall(r'href="([^"]+index\.html)"', page)
     assert (feed_path.parent / link / ".." / link_back).resolve() == (
         feed_path.parent / "index.html"

@@ -1,6 +1,7 @@
 import hashlib
 import posixpath
 from datetime import date, datetime, time
+from pathlib import Path
 
 from jinja2 import Environment, PackageLoader, StrictUndefined
 from slugify import slugify
@@ -11,6 +12,8 @@ from p3news.models import Story, newest_first
 
 
 SITE_URL = "https://honzajavorek.github.io/p3news/"
+
+STYLESHEET = Path(__file__).parent / "static" / "style.css"
 
 ENV = Environment(
     loader=PackageLoader("p3news"), autoescape=True, undefined=StrictUndefined
@@ -63,13 +66,13 @@ def render_index(stories: list[Story], events: list[Event]) -> str:
     """Render the index page listing stories and events"""
     items = [(story, article_path(story)) for story in newest_first(stories)]
     return ENV.get_template("index.html").render(
-        items=items, events=soonest_first(events)
+        items=items, events=soonest_first(events), root_path=""
     )
 
 
 def render_article(story: Story) -> str:
     """Render the page of an article"""
-    index_path = posixpath.relpath(
-        "index.html", start=posixpath.dirname(article_path(story))
+    root_path = posixpath.relpath(".", start=posixpath.dirname(article_path(story)))
+    return ENV.get_template("article.html").render(
+        story=story, root_path=f"{root_path}/"
     )
-    return ENV.get_template("article.html").render(story=story, index_path=index_path)

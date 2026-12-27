@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 {% block title %}{{ story.title }} — P3news{% endblock %}
 {% block content %}
-<p><a href="{{ index_path }}">Všechny články</a></p>
+<header>
+<a href="{{ root_path }}index.html">P3news</a>
+</header>
 <article>
 <h1>{{ story.title }}</h1>
-<time datetime="{{ story.published_at.isoformat() }}">{{ story.published_at|czech_date }}</time>
+<small><time datetime="{{ story.published_at.isoformat() }}">{{ story.published_at|czech_date }}</time> · {{ story.source_name }}</small>
 {% if story.image_url %}
 <img src="{{ story.image_url }}" alt="">
 {% endif %}

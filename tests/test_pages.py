@@ -1,3 +1,4 @@
+import posixpath
 import re
 from datetime import date, datetime, time
 from pathlib import Path
@@ -128,6 +129,27 @@ def test_pages_are_not_indexed(create_story):
         assert soup.select_one("meta[charset=utf-8]") is not None
 
 
+def test_pages_link_stylesheet(create_story):
+    story = create_story()
+    pages = {
+        "index.html": render_index([story], []),
+        article_path(story): render_article(story),
+    }
+
+    for path, html in pages.items():
+        [link] = BeautifulSoup(html, "html.parser").select("link[rel=stylesheet]")
+        target = posixpath.join(posixpath.dirname(path), link["href"])
+        assert posixpath.normpath(target) == "style.css"
+
+
+def test_pages_have_no_inline_styles(create_story):
+    story = create_story(image_url="https://example.com/a.jpg")
+
+    # Stylelint only sees the stylesheet
+    for html in (render_index([story], [create_event()]), render_article(story)):
+        assert BeautifulSoup(html, "html.parser").select("style, [style]") == []
+
+
 def create_event(**kwargs) -> Event:
     defaults = {
         "title": "Jóga",
@@ -147,7 +169,7 @@ def test_index_has_sections(create_story):
     news, calendar = soup("ul")
     assert "Title a" in news.get_text()
     assert " ".join(calendar.get_text().split()) == (
-        "5. 1. 2027 Jóga, Hasičárna (Ulita)"
+        "5. 1. 2027 · Ulita Jóga Hasičárna"
     )
     assert calendar.a["href"] == "https://example.com/joga"
 
@@ -156,7 +178,7 @@ def test_index_event_without_place(create_story):
     html = render_index([create_story()], [create_event()])
     calendar = BeautifulSoup(html, "html.parser")("ul")[1]
 
-    assert " ".join(calendar.get_text().split()) == "5. 1. 2027 Jóga (Ulita)"
+    assert " ".join(calendar.get_text().split()) == "5. 1. 2027 · Ulita Jóga"
 
 
 def test_index_lists_soonest_events_first(create_story):

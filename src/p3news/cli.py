@@ -17,6 +17,7 @@ from p3news.feed import build_feed
 from p3news.models import Article, EnclosedImage, Story
 from p3news.pages import (
     SITE_URL,
+    STYLESHEET,
     article_path,
     picture_path,
     render_article,
@@ -261,6 +262,7 @@ def fetch_event_pages(
 
 
 def write_pages(site_path: Path, stories: list[Story], events: list[Event]) -> None:
+    (site_path / STYLESHEET.name).write_bytes(STYLESHEET.read_bytes())
     index_path = site_path / "index.html"
     index_path.write_text(render_index(stories, events), encoding="utf-8")
     for story in stories:
