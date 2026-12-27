@@ -166,3 +166,6 @@ site/
 feed.xml
 storage/
 articles.json
+
+# Linting of CSS
+node_modules/

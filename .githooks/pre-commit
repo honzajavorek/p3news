@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Lints the CSS which is being committed (the index), not the files on disk.
+# The shared commit gate runs this, and then ruff and pytest
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+if [[ ! -x "$root/node_modules/.bin/stylelint" ]]; then
+  echo "pre-commit: stylelint is missing, run 'npm ci'." >&2
+  exit 1
+fi
+staged="$(mktemp -d)"
+trap 'rm -rf "$staged"' EXIT
+git checkout-index --all --prefix="$staged/"
+ln -s "$root/node_modules" "$staged/node_modules"
+cd "$staged"
+npm run --silent lint >&2 || {
+  echo "pre-commit: fix 'npm run lint', stage the result, then try again." >&2
+  exit 1
+}

@@ -1,0 +1,44 @@
+{
+  "extends": "stylelint-config-standard",
+  "defaultSeverity": "error",
+  "ignoreDisables": true,
+  "reportDescriptionlessDisables": true,
+  "reportInvalidScopeDisables": true,
+  "reportNeedlessDisables": true,
+  "reportUnscopedDisables": true,
+  "rules": {
+    "at-rule-allowed-list": [],
+    "color-named": "never",
+    "comment-word-disallowed-list": ["/^stylelint-/"],
+    "declaration-no-important": true,
+    "declaration-property-value-allowed-list": {
+      "/color$/": ["/^var\\(--/", "inherit", "currentcolor"],
+      "display": ["block"]
+    },
+    "font-weight-notation": "named-where-possible",
+    "function-allowed-list": ["var", "min"],
+    "max-nesting-depth": 1,
+    "property-disallowed-list": [
+      "/^animation/",
+      "/^transition/",
+      "/^transform/",
+      "/radius$/",
+      "/shadow$/",
+      "/^background-(?!color$)/",
+      "/^(min-|max-)?(width|height)$/",
+      "/^(margin|padding|border)-(top|right|bottom|left)/",
+      "float",
+      "position",
+      "zoom"
+    ],
+    "selector-class-pattern": "^[a-z]+(-[a-z]+)*$",
+    "selector-max-attribute": 0,
+    "selector-max-class": 1,
+    "selector-max-combinators": 1,
+    "selector-max-compound-selectors": 2,
+    "selector-max-id": 0,
+    "selector-max-specificity": "0,1,1",
+    "selector-max-universal": 0,
+    "unit-allowed-list": ["rem", "em", "%"]
+  }
+}
