@@ -19,10 +19,12 @@ from p3news.pages import (
     SITE_URL,
     STYLESHEET,
     article_path,
+    page_picture_path,
     picture_path,
     render_article,
     render_index,
 )
+from p3news.pictures import optimize_picture
 from p3news.portraits import MEDIA_TYPE, add_portrait, read_photo
 from p3news.sources import SOURCES, Source
 from p3news.web import HEADERS, create_client, download, fetch_image_info
@@ -147,6 +149,7 @@ def fetch_stories(
             content = extract_content(page, source.DROP, article.lead)
             story = create_story(article, content, source.NAME, source_slug)
             story = edit_picture(client, story, site_path, wait)
+            story = save_page_picture(client, story, site_path, wait)
         except Exception:  # one broken article mustn't stop the others
             logger.exception(f"Article {article.url} failed")
             failed.append(article.url)
@@ -195,6 +198,24 @@ def edit_picture(
     return story.model_copy(
         update={"image_url": SITE_URL + relative_path, "image_path": path}
     )
+
+
+def save_page_picture(
+    client: httpx2.Client, story: Story, site_path: Path, wait: float
+) -> Story:
+    """Save a small version of the picture for the article page, if there is any"""
+    if story.image_url is None:
+        return story
+    if story.image_path:
+        original = story.image_path.read_bytes()
+    else:
+        original = download(client, story.image_url).content
+        time.sleep(wait)
+    picture, size = optimize_picture(original)
+    path = site_path / page_picture_path(story)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(picture)
+    return story.model_copy(update={"picture_size": size})
 
 
 def fetch_calendars(

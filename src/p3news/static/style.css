@@ -63,6 +63,7 @@ small {
 img {
   display: block;
   max-inline-size: 100%;
+  block-size: auto;
   margin-block: 1rem;
   filter: grayscale(100%);
 }

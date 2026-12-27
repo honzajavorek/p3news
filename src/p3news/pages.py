@@ -57,6 +57,11 @@ def article_path(story: Story) -> str:
     return f"a/{story.source_slug}/{article_slug(story)}.html"
 
 
+def page_picture_path(story: Story) -> str:
+    """Return the path of the picture on the article page relative to the site root"""
+    return posixpath.splitext(article_path(story))[0] + ".webp"
+
+
 def picture_path(story: Story) -> str:
     """Return the path of the edited picture relative to the site root"""
     return f"images/{article_slug(story)}.webp"
@@ -74,5 +79,7 @@ def render_article(story: Story) -> str:
     """Render the page of an article"""
     root_path = posixpath.relpath(".", start=posixpath.dirname(article_path(story)))
     return ENV.get_template("article.html").render(
-        story=story, root_path=f"{root_path}/"
+        story=story,
+        root_path=f"{root_path}/",
+        picture_url=posixpath.basename(page_picture_path(story)),
     )

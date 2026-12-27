@@ -7,8 +7,8 @@
 <article>
 <h1>{{ story.title }}</h1>
 <small><time datetime="{{ story.published_at.isoformat() }}">{{ story.published_at|czech_date }}</time> · {{ story.source_name }}</small>
-{% if story.image_url %}
-<img src="{{ story.image_url }}" alt="">
+{% if story.picture_size %}
+<img src="{{ picture_url }}" width="{{ story.picture_size[0] }}" height="{{ story.picture_size[1] }}" alt="">
 {% endif %}
 <p class="lead">{{ story.lead }}</p>
 {{ story.text|safe }}

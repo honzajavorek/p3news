@@ -16,7 +16,7 @@ from pydantic import TypeAdapter
 from p3news import cli
 from p3news.events import Event
 from p3news.models import Article, Story
-from p3news.pages import SITE_URL, STYLESHEET, article_path
+from p3news.pages import SITE_URL, STYLESHEET, article_path, page_picture_path
 from p3news.web import create_client
 
 
@@ -262,7 +262,10 @@ def test_build_adds_photo_of_author(build, create_article):
     assert (enclosure.href, enclosure.type) == (story.image_url, "image/webp")
     assert int(enclosure.length) == path.stat().st_size
     page = (feed_path.parent / article_path(story)).read_text(encoding="utf-8")
-    assert story.image_url in page
+    # The page has its own smaller version, the rest links the edited picture
+    assert story.image_url not in page
+    with Image.open(feed_path.parent / page_picture_path(story)) as image:
+        assert image.convert("RGB").getpixel((429, 239)) == pytest.approx(mint, abs=12)
 
 
 def test_build_keeps_picture_without_photo_of_author(build, create_article, caplog):
@@ -305,6 +308,28 @@ def test_build_keeps_picture_of_other_articles(build, create_article):
     [story] = TypeAdapter(list[Story]).validate_json(articles_path.read_bytes())
     assert (story.image_url, story.image_path) == (PICTURE_URL, None)
     assert not (feed_path.parent / "images").exists()
+    path = feed_path.parent / page_picture_path(story)
+    with Image.open(path) as image:
+        assert (image.format, image.size) == ("WEBP", story.picture_size)
+    page = path.with_suffix(".html").read_text(encoding="utf-8")
+    assert f'<img src="{path.name}" width="600" height="337"' in page
+    assert PICTURE_URL not in page
+    [entry] = feedparser.parse(feed_path.read_bytes()).entries
+    assert entry.enclosures[0].href == PICTURE_URL
+
+
+def test_build_leaves_out_only_article_with_broken_picture(build, create_article):
+    articles = [
+        create_article("x", image_url="https://example.com/broken"),
+        create_article("a", image_url=PICTURE_URL),
+    ]
+
+    result, feed_path, _ = build({"up": create_source("https://up.example", articles)})
+
+    assert result.exit_code == 1
+    assert "Failed articles: https://example.com/x" in result.output
+    [entry] = feedparser.parse(feed_path.read_bytes()).entries
+    assert entry.link == "https://example.com/a"
 
 
 def test_post_requires_access_token(tmp_path, monkeypatch):

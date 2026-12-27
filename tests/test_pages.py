@@ -10,6 +10,7 @@ from p3news.events import Event
 from p3news.pages import (
     article_path,
     czech_period,
+    page_picture_path,
     picture_path,
     render_article,
     render_index,
@@ -82,14 +83,16 @@ def test_dates_are_in_prague_time(create_story):
 
 
 def test_article_page(create_story):
-    story = create_story(image_url="https://example.com/a.jpg")
+    story = create_story(image_url="https://example.com/a.jpg", picture_size=(800, 450))
     soup = BeautifulSoup(render_article(story), "html.parser")
 
     assert soup.select_one("h1").get_text(strip=True) == "Title a"
     assert "1. 12. 2026" in soup.get_text()
     assert "Lead a" in soup.get_text()
-    images = soup.select("img")
-    assert [image["src"] for image in images] == ["https://example.com/a.jpg"]
+    [image] = soup.select("img")
+    path = posixpath.join(posixpath.dirname(article_path(story)), image["src"])
+    assert path == page_picture_path(story)
+    assert (image["width"], image["height"]) == ("800", "450")
     assert "<p>Text a</p>" in render_article(story)
     source_link = soup.select_one(f'a[href="{story.url}"]')
     assert source_link.get_text(strip=True) == "Zdroj: Praha 3"
@@ -143,7 +146,7 @@ def test_pages_link_stylesheet(create_story):
 
 
 def test_pages_have_no_inline_styles(create_story):
-    story = create_story(image_url="https://example.com/a.jpg")
+    story = create_story(picture_size=(800, 450))
 
     # Stylelint only sees the stylesheet
     for html in (render_index([story], [create_event()]), render_article(story)):
