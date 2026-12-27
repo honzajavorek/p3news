@@ -20,7 +20,7 @@ def build_feed(stories: list[Story], images: dict[str, EnclosedImage]) -> bytes:
     author = ET.SubElement(feed, "author")
     add_text(author, "name", "Honza Javorek")
     add_text(author, "email", "mail@honzajavorek.cz")
-    add_link(feed, "alternate", "https://github.com/honzajavorek/p3news")
+    add_link(feed, "alternate", "https://honzajavorek.github.io/p3news/")
     for story in stories:
         add_entry(feed, story, images)
     return ET.tostring(feed, encoding="utf-8", xml_declaration=True)

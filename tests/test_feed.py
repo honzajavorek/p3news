@@ -44,3 +44,9 @@ def test_entry(create_story):
     assert entry.enclosures[0].href == "https://example.com/a.jpg"
     assert entry.enclosures[0].type == "image/webp"
     assert entry.enclosures[0].length == "123"
+
+
+def test_feed_links_website(create_story):
+    feed = feedparser.parse(build_feed([create_story()], {})).feed
+
+    assert feed.link == "https://honzajavorek.github.io/p3news/"
