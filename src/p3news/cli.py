@@ -13,7 +13,14 @@ from p3news.content import Content, extract_content, parse_author
 from p3news.dates import PRAGUE
 from p3news.feed import build_feed
 from p3news.models import Article, EnclosedImage, Story
-from p3news.pages import article_path, render_article, render_index
+from p3news.pages import (
+    SITE_URL,
+    article_path,
+    picture_path,
+    render_article,
+    render_index,
+)
+from p3news.portraits import add_portrait, read_photo
 from p3news.sources import SOURCES, Source
 from p3news.web import HEADERS, create_client, download, fetch_image_info
 
@@ -63,7 +70,9 @@ def build(feed_path: Path, articles_path: Path, wait: float):
             logger.info(f"Fetching {name}")
             try:
                 articles = fetch_articles(client, source, today, wait)
-                source_stories, broken = fetch_stories(client, source, articles, wait)
+                source_stories, broken = fetch_stories(
+                    client, source, articles, feed_path.parent, wait
+                )
                 source_images = fetch_images(client, source_stories, wait)
             except Exception:  # one broken source mustn't stop the others
                 logger.exception(f"Source {name} failed")
@@ -114,7 +123,11 @@ def keep_recent(
 
 
 def fetch_stories(
-    client: httpx2.Client, source: Source, articles: list[Article], wait: float
+    client: httpx2.Client,
+    source: Source,
+    articles: list[Article],
+    site_path: Path,
+    wait: float,
 ) -> tuple[list[Story], list[str]]:
     """Fetch texts of articles, returning also URLs of those which failed"""
     stories = []
@@ -124,6 +137,7 @@ def fetch_stories(
             page = download(client, article.url).content
             content = extract_content(page, source.DROP, article.lead)
             story = create_story(article, content, source.NAME)
+            story = edit_picture(client, story, site_path)
         except Exception:  # one broken article mustn't stop the others
             logger.exception(f"Article {article.url} failed")
             failed.append(article.url)
@@ -135,14 +149,35 @@ def fetch_stories(
 
 def create_story(article: Article, content: Content, source_name: str) -> Story:
     title = article.title
+    author = None
     if article.author_in_lead:
-        title = f"{parse_author(content.lead)}: {title}"
+        author = parse_author(content.lead)
+        title = f"{author}: {title}"
     return Story(
         **article.model_dump(exclude={"title", "lead"}),
         title=title,
         lead=content.lead,
         text=content.text,
         source_name=source_name,
+        author=author,
+    )
+
+
+def edit_picture(client: httpx2.Client, story: Story, site_path: Path) -> Story:
+    """Put a photo of the author into the picture of a story, if there is one"""
+    if story.author is None or story.image_url is None:
+        return story
+    photo = read_photo(story.author)
+    if photo is None:
+        logger.warning(f"No photo of {story.author}")
+        return story
+    picture = add_portrait(download(client, story.image_url).content, photo)
+    relative_path = picture_path(story)
+    path = site_path / relative_path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(picture)
+    return story.model_copy(
+        update={"image_url": SITE_URL + relative_path, "image_path": path}
     )
 
 
@@ -160,7 +195,11 @@ def fetch_images(
 ) -> dict[str, EnclosedImage]:
     images = {}
     for article in articles:
-        if article.image_url:
+        if article.image_path:
+            images[article.image_url] = EnclosedImage(
+                media_type="image/webp", size=article.image_path.stat().st_size
+            )
+        elif article.image_url:
             images[article.image_url] = fetch_image_info(client, article.image_url)
             time.sleep(wait)
     return images

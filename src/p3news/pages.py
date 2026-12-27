@@ -8,6 +8,8 @@ from p3news.dates import PRAGUE
 from p3news.models import Story, newest_first
 
 
+SITE_URL = "https://honzajavorek.github.io/p3news/"
+
 ENV = Environment(
     loader=PackageLoader("p3news"), autoescape=True, undefined=StrictUndefined
 )
@@ -27,6 +29,12 @@ def article_path(story: Story) -> str:
     slug = slugify(story.title, max_length=80)
     digest = hashlib.sha256(story.url.encode()).hexdigest()[:8]
     return f"articles/{slug}-{digest}.html"
+
+
+def picture_path(story: Story) -> str:
+    """Return the path of the edited picture relative to the site root"""
+    name = article_path(story).removeprefix("articles/").removesuffix(".html")
+    return f"images/{name}.webp"
 
 
 def render_index(stories: list[Story]) -> str:

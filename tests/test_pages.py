@@ -3,7 +3,7 @@ from datetime import datetime
 
 from bs4 import BeautifulSoup
 
-from p3news.pages import article_path, render_article, render_index
+from p3news.pages import article_path, picture_path, render_article, render_index
 
 
 def test_article_path(create_story):
@@ -25,6 +25,13 @@ def test_article_path_of_long_title(create_story):
     story = create_story(title="x" * 500)
 
     assert len(article_path(story)) < 120
+
+
+def test_picture_path(create_story):
+    story = create_story(title="Požár na Žižkově")
+    slug = article_path(story).removeprefix("articles/").removesuffix(".html")
+
+    assert picture_path(story) == f"images/{slug}.webp"
 
 
 def test_index_lists_newest_first(create_story):

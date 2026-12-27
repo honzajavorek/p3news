@@ -3,6 +3,7 @@ from xml.etree import ElementTree as ET
 from slugify import slugify
 
 from p3news.models import EnclosedImage, Story, newest_first
+from p3news.pages import SITE_URL
 
 
 NAMESPACE = "http://www.w3.org/2005/Atom"
@@ -20,7 +21,7 @@ def build_feed(stories: list[Story], images: dict[str, EnclosedImage]) -> bytes:
     author = ET.SubElement(feed, "author")
     add_text(author, "name", "Honza Javorek")
     add_text(author, "email", "mail@honzajavorek.cz")
-    add_link(feed, "alternate", "https://honzajavorek.github.io/p3news/")
+    add_link(feed, "alternate", SITE_URL)
     for story in stories:
         add_entry(feed, story, images)
     return ET.tostring(feed, encoding="utf-8", xml_declaration=True)

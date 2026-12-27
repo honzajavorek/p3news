@@ -12,7 +12,7 @@ This is Honza Javorek's hobby project. No warranty, no SLAs.
 
 The project uses [uv](https://docs.astral.sh/uv/).
 
-- `uv run p3news build` fetches articles and writes the feed to `site/p3news.xml` and the website with their full texts to `site/`. Pages of the website tell search engines not to index them. It never posts anything.
+- `uv run p3news build` fetches articles and writes the feed to `site/p3news.xml` and the website with their full texts to `site/`. Pages of the website tell search engines not to index them. It never posts anything. If there's a photo of the author of an opinion piece in `src/p3news/photos/`, it draws it into the article's picture and saves that to `site/images/`.
 - `uv run p3news post` **publicly posts** the oldest article which isn't on Mastodon yet. It reads what `build` saved to `articles.json` and needs `MASTODON_ACCESS_TOKEN`.
 - `uv run pytest`, `uv run ruff check` and `uv run ruff format` test, lint and format the code.
 

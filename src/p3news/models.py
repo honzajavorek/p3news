@@ -1,5 +1,6 @@
 from datetime import datetime
 from operator import attrgetter
+from pathlib import Path
 
 from pydantic import BaseModel
 
@@ -8,6 +9,7 @@ class Article(BaseModel):
     title: str
     lead: str | None = None
     image_url: str | None = None
+    image_path: Path | None = None
     url: str
     tags: list[str]
     published_at: datetime
@@ -23,6 +25,7 @@ class Story(Article):
     lead: str
     text: str
     source_name: str
+    author: str | None = None
 
 
 def newest_first[T: Article](articles: list[T]) -> list[T]:

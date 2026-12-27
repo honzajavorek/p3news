@@ -1,15 +1,19 @@
+import logging
 import re
 from datetime import UTC, date, datetime, timedelta
+from io import BytesIO
 from types import SimpleNamespace
 
 import feedparser
 import httpx2
 import pytest
 from click.testing import CliRunner
+from PIL import Image
 from pydantic import TypeAdapter
 
 from p3news import cli
 from p3news.models import Article, Story
+from p3news.pages import SITE_URL, article_path
 from p3news.web import create_client
 
 
@@ -39,11 +43,26 @@ ARTICLE_PAGE = (
 )
 
 
+PICTURE_URL = "https://example.com/picture.webp"
+
+
+def create_picture() -> bytes:
+    buffer = BytesIO()
+    Image.new("RGB", (600, 337), "navy").save(buffer, format="WEBP")
+    return buffer.getvalue()
+
+
+PICTURE = create_picture()
+
+
 @pytest.fixture
 def build(tmp_path, monkeypatch):
     def handler(request: httpx2.Request) -> httpx2.Response:
         if request.url.host == "down.example" or request.url.path == "/broken":
             return httpx2.Response(404)
+        if request.url.path == "/picture.webp":
+            headers = {"Content-Type": "image/webp"}
+            return httpx2.Response(200, content=PICTURE, headers=headers)
         if request.url.path == "/empty":
             return httpx2.Response(200, html="<html><body></body></html>")
         return httpx2.Response(200, html=ARTICLE_PAGE)
@@ -197,6 +216,81 @@ def test_build_does_not_publish_empty_feed(build):
     assert result.exit_code == 1
     assert "Failed sources: down" in result.output
     assert not feed_path.exists()
+
+
+def create_opinion(
+    create_article, slug: str = "a", author: str = "Michal Papež", **kwargs
+) -> Article:
+    defaults = {
+        "lead": f"{author} (ODS)",
+        "author_in_lead": True,
+        "image_url": PICTURE_URL,
+    }
+    return create_article(slug, **(defaults | kwargs))
+
+
+def test_build_adds_photo_of_author(build, create_article):
+    result, feed_path, articles_path = build(
+        {"up": create_source("https://up.example", [create_opinion(create_article)])}
+    )
+
+    assert result.exit_code == 0, result.output
+    [path] = (feed_path.parent / "images").iterdir()
+    with Image.open(path) as image:
+        assert (image.format, image.size) == ("WEBP", (600, 337))
+    assert path.read_bytes() != PICTURE
+    [story] = TypeAdapter(list[Story]).validate_json(articles_path.read_bytes())
+    assert story.author == "Michal Papež"
+    assert story.image_path == path
+    assert story.image_url == f"{SITE_URL}images/{path.name}"
+    [entry] = feedparser.parse(feed_path.read_bytes()).entries
+    [enclosure] = entry.enclosures
+    assert (enclosure.href, enclosure.type) == (story.image_url, "image/webp")
+    assert int(enclosure.length) == path.stat().st_size
+    page = (feed_path.parent / article_path(story)).read_text(encoding="utf-8")
+    assert story.image_url in page
+
+
+def test_build_keeps_picture_without_photo_of_author(build, create_article, caplog):
+    caplog.set_level(logging.INFO)
+    article = create_opinion(create_article, author="Nikdo Neznámý")
+
+    result, feed_path, articles_path = build(
+        {"up": create_source("https://up.example", [article])}
+    )
+
+    assert result.exit_code == 0, result.output
+    [story] = TypeAdapter(list[Story]).validate_json(articles_path.read_bytes())
+    assert (story.image_url, story.image_path) == (PICTURE_URL, None)
+    assert not (feed_path.parent / "images").exists()
+    assert "No photo of Nikdo Neznámý" in caplog.text
+
+
+def test_build_leaves_out_article_with_broken_picture(build, create_article):
+    articles = [
+        create_opinion(create_article, "x", image_url="https://example.com/a"),
+        create_opinion(create_article, "a"),
+    ]
+
+    result, feed_path, _ = build({"up": create_source("https://up.example", articles)})
+
+    assert result.exit_code == 1
+    assert "Failed articles: https://example.com/x" in result.output
+    [entry] = feedparser.parse(feed_path.read_bytes()).entries
+    assert entry.link == "https://example.com/a"
+
+
+def test_build_keeps_picture_of_other_articles(build, create_article):
+    article = create_article(lead="Michal Papež (ODS)", image_url=PICTURE_URL)
+
+    result, feed_path, articles_path = build(
+        {"up": create_source("https://up.example", [article])}
+    )
+
+    assert result.exit_code == 0, result.output
+    [story] = TypeAdapter(list[Story]).validate_json(articles_path.read_bytes())
+    assert (story.image_url, story.image_path) == (PICTURE_URL, None)
+    assert not (feed_path.parent / "images").exists()
 
 
 def test_post_requires_access_token(tmp_path, monkeypatch):
