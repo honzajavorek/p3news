@@ -213,8 +213,8 @@ def fetch_calendars(
             logger.info(f"Found {len(events[slug])} events")
             if not is_complete:
                 failed.append(slug)
-    venues = {slug: calendar.VENUES for slug, calendar in CALENDARS.items()}
-    return merge_calendars(events, venues), failed
+    own_venues = {venue for calendar in CALENDARS.values() for venue in calendar.VENUES}
+    return merge_calendars(events, own_venues), failed
 
 
 def fetch_events(

@@ -428,3 +428,20 @@ def test_build_publishes_other_calendars_when_one_fails(build_calendars):
     assert result.exit_code == 1
     assert "Failed calendars: praha3" in result.output
     assert titles == ["Jóga"]
+
+
+def test_build_ignores_the_city_even_if_calendar_of_the_venue_fails(build_calendars):
+    result, titles = build_calendars(
+        {
+            "praha3": create_calendar(
+                "https://up.example", ["Jóga — Venue", "Film — Kino Aero"]
+            ),
+            "venue": create_calendar(
+                "https://down.example", ["Jóga"], venues=("Venue",)
+            ),
+        }
+    )
+
+    assert result.exit_code == 1
+    assert "Failed calendars: venue" in result.output
+    assert titles == ["Film — Kino Aero"]

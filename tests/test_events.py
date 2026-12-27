@@ -85,7 +85,7 @@ def test_merge_calendars_drops_repeated_events():
     first = create_event("Jóga — Venue", url="https://example.com/8856")
     second = create_event("Jóga — Venue", url="https://example.com/8857")
 
-    assert merge_calendars({"praha3": [first, second]}, {"praha3": []}) == [first]
+    assert merge_calendars({"praha3": [first, second]}, set()) == [first]
 
 
 def test_merge_calendars_ignores_the_city_at_venues_with_own_calendar():
@@ -101,7 +101,7 @@ def test_merge_calendars_ignores_the_city_at_venues_with_own_calendar():
 
     merged = merge_calendars(
         {"praha3": city_events, "venue": [event]},
-        {"praha3": [], "venue": ["Venue", "Second venue"]},
+        {"Venue", "Second venue"},
     )
 
     assert merged == [cinema_event, event]
@@ -111,10 +111,4 @@ def test_merge_calendars_ignores_the_city_at_venues_with_own_calendar():
 def test_merge_calendars_matches_the_exact_venue(title):
     event = create_event(title)
 
-    assert merge_calendars({"praha3": [event]}, {"venue": ["Venue"]}) == [event]
-
-
-def test_merge_calendars_ignores_the_city_even_if_the_venue_failed():
-    city_event = create_event("Jóga — Venue")
-
-    assert merge_calendars({"praha3": [city_event]}, {"venue": ["Venue"]}) == []
+    assert merge_calendars({"praha3": [event]}, {"Venue"}) == [event]

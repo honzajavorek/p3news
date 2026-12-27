@@ -1,5 +1,5 @@
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from datetime import date, time
 
 from pydantic import BaseModel
@@ -37,13 +37,12 @@ def soonest_first(events: list[Event]) -> list[Event]:
 
 
 def merge_calendars(
-    events: Mapping[str, list[Event]], venues: Mapping[str, Sequence[str]]
+    events: Mapping[str, list[Event]], own_venues: set[str]
 ) -> list[Event]:
     """Merge events of calendars, given by slugs
 
     Events of the city at venues which have their own calendar are left out.
     """
-    own_venues = {venue for names in venues.values() for venue in names}
     merged = []
     for slug, calendar_events in events.items():
         if slug == CITY:
@@ -54,7 +53,10 @@ def merge_calendars(
 
 def drop_venues(city_events: list[Event], venues: set[str]) -> list[Event]:
     """Leave out events whose titles end with any of the venues"""
-    return [event for event in city_events if get_venue(event) not in venues]
+    remaining = [event for event in city_events if get_venue(event) not in venues]
+    skipped_count = len(city_events) - len(remaining)
+    logger.info(f"Skipping {skipped_count} events at venues with their own calendar")
+    return remaining
 
 
 def get_venue(city_event: Event) -> str | None:
