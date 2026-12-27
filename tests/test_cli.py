@@ -508,3 +508,37 @@ def test_build_leaves_out_events_with_broken_pages(build_calendars):
     assert result.exit_code == 1
     assert "Failed calendars: venue" in result.output
     assert titles == ["A"]
+
+
+def create_running_calendar(**kwargs) -> SimpleNamespace:
+    """Create a calendar with an event which started yesterday and ends in a week"""
+    calendar = create_calendar("https://up.example", ["A"], days=-1, **kwargs)
+    parse = calendar.parse
+
+    def parse_running(title: str, today: date) -> Event:
+        event = parse(title, today)
+        return event.model_copy(update={"ends_on": event.ends_on + timedelta(days=8)})
+
+    calendar.parse = parse_running
+    return calendar
+
+
+def test_build_leaves_out_events_which_started_before_today(build_calendars):
+    result, titles = build_calendars({"venue": create_running_calendar()})
+
+    assert result.exit_code == 0, result.output
+    assert titles == []
+
+
+def test_build_keeps_next_sessions_of_events_which_started(build_calendars):
+    def parse_page(event: Event, content: bytes) -> list[Event]:
+        first = {"title": "First", "ends_on": event.starts_on}
+        second = {"title": "Second", "starts_on": event.ends_on}
+        return [event.model_copy(update=first), event.model_copy(update=second)]
+
+    result, titles = build_calendars(
+        {"venue": create_running_calendar(parse_page=parse_page)}
+    )
+
+    assert result.exit_code == 0, result.output
+    assert titles == ["Second"]

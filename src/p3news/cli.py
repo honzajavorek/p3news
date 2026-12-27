@@ -12,7 +12,7 @@ from p3news.bot import post_articles
 from p3news.calendars import CALENDARS, Calendar
 from p3news.content import Content, extract_content, parse_author
 from p3news.dates import PRAGUE
-from p3news.events import Event, keep_upcoming, merge_calendars
+from p3news.events import Event, keep_unfinished, keep_upcoming, merge_calendars
 from p3news.feed import build_feed
 from p3news.models import Article, EnclosedImage, Story
 from p3news.pages import (
@@ -235,12 +235,12 @@ def fetch_events(
                 if event:
                     events.append(event)
         time.sleep(wait)
-    events = keep_upcoming(events, today, last_day)
     if calendar.parse_page:
+        # An event which has started can still have upcoming sessions on its page
+        events = keep_unfinished(events, today, last_day)
         events, are_pages_complete = fetch_event_pages(client, calendar, events, wait)
-        events = keep_upcoming(events, today, last_day)
         is_complete = is_complete and are_pages_complete
-    return events, is_complete
+    return keep_upcoming(events, today, last_day), is_complete
 
 
 def fetch_event_pages(

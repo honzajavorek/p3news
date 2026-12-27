@@ -5,6 +5,7 @@ import pytest
 from p3news.events import (
     Event,
     drop_repeated,
+    keep_unfinished,
     keep_upcoming,
     merge_calendars,
     soonest_first,
@@ -20,18 +21,29 @@ def create_event(title: str = "Title", **kwargs) -> Event:
     return Event(title=title, **({"ends_on": fields["starts_on"]} | fields))
 
 
-def test_keep_upcoming():
-    events = [
+@pytest.fixture
+def period_events() -> list[Event]:
+    return [
         create_event("past", starts_on=date(2027, 1, 4)),
-        create_event("lasting", starts_on=date(2027, 1, 1), ends_on=DAY),
+        create_event("running", starts_on=date(2027, 1, 1), ends_on=DAY),
         create_event("today"),
+        create_event("lasting", ends_on=date(2027, 2, 1)),
         create_event("last", starts_on=date(2027, 1, 10)),
         create_event("late", starts_on=date(2027, 1, 11)),
     ]
 
-    upcoming = keep_upcoming(events, DAY, date(2027, 1, 10))
 
-    assert [event.title for event in upcoming] == ["lasting", "today", "last"]
+def test_keep_upcoming(period_events):
+    events = keep_upcoming(period_events, DAY, date(2027, 1, 10))
+
+    assert [event.title for event in events] == ["today", "lasting", "last"]
+
+
+def test_keep_unfinished(period_events):
+    events = keep_unfinished(period_events, DAY, date(2027, 1, 10))
+
+    titles = [event.title for event in events]
+    assert titles == ["running", "today", "lasting", "last"]
 
 
 def test_soonest_first():

@@ -4,14 +4,14 @@
 
 ## What gets published
 
-The index has two sections, "Zprávy" with the articles and "Kalendář" with events from the next 30 days, the soonest first. It's a plain list with the date, time, title linking to the source, place and name of the source. Whatever the source doesn't tell is left out. Events which last several days stay there until they end. Events don't get to the feed or to Mastodon.
+The index has two sections, "Zprávy" with the articles and "Kalendář" with events from the next 30 days, the soonest first. It's a plain list with the date, time, title linking to the source, place and name of the source. Whatever the source doesn't tell is left out. Nothing that started before the day of the build is there, not even events which still last, e.g. exhibitions. They are there only until the day they start. Later sessions of an event stay. Events don't get to the feed or to Mastodon.
 
 ## Sources
 
 - **Praha 3**, a page per week. The website loads it from `/ajax/`, which `robots.txt` disallows. The town hall allowed Honza to use it.
-- **Ulita**, all events on one page, but only with the first and the last day. Times are on the pages of the events, so each upcoming one gets downloaded. If an event has several sessions, e.g. a workshop on two Sundays, each of them is listed separately. The ones without a date are skipped.
+- **Ulita**, all events on one page, but only with the first and the last day. Times are on the pages of the events, so each one which hasn't ended yet gets downloaded. If an event has several sessions, e.g. a workshop on two Sundays, each of them is listed separately. The ones without a date are skipped.
 - **Nová Trojka**, all events on one page, with dates written by hand. On 2026-12-27 two of 18 had the previous year by mistake. If the written date has passed and its day of the week only fits the following year, the year is corrected.
-- **Atrium Žižkov** and **KC Vozovna**, all events on one page, without the times when they end. Both websites have the same template, so they share a parser. Exhibitions and courses are there from their first day to the last one, without a time.
+- **Atrium Žižkov** and **KC Vozovna**, all events on one page, without the times when they end. Both websites have the same template, so they share a parser. Exhibitions and courses have just the first and the last day, without a time.
 
 ## Duplicates
 

@@ -23,6 +23,14 @@ class Event(BaseModel):
 
 
 def keep_upcoming(events: list[Event], first_day: date, last_day: date) -> list[Event]:
+    """Keep only events which start in the period"""
+    return [event for event in events if first_day <= event.starts_on <= last_day]
+
+
+def keep_unfinished(
+    events: list[Event], first_day: date, last_day: date
+) -> list[Event]:
+    """Keep also events which have already started, but haven't ended yet"""
     return [
         event
         for event in events
