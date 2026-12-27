@@ -19,6 +19,12 @@ The project uses [uv](https://docs.astral.sh/uv/).
 - `npm ci` installs [stylelint](https://stylelint.io/) and `npm run lint` lints the CSS. Node.js is only for linting, the website builds without it. The rules in `.stylelintrc.json` are strict on purpose and can't be disabled from the CSS.
 - `.githooks/pre-commit` lints the CSS being committed. To enable it in a new clone, run `git config core.hooksPath .githooks`, unless you already have hooks which call it.
 
+The website must always be:
+
+- **Mobile-first.** The layout for phones is the default one, anything for larger screens only adds to it.
+- **Very lean and efficient.** Pages stay small and fast, and everything added to them has to be worth its weight.
+- **Progressively enhanced.** Everything can be read and used with just HTML. CSS, and JavaScript if there ever is any, only make it better.
+
 The design of the website is a single handwritten file, `src/p3news/static/style.css`, which `build` copies to `site/`. It's one column for phones, larger screens only get margins.
 
 Each source is a module in `src/p3news/sources/` with a `NAME`, `URLS` to download, `MAX_AGE` of articles to publish (or `None`), `DROP` with XPaths of elements to leave out of texts of articles, and a `parse()` function, registered in `SOURCES` under a unique slug. Pages of its articles are at `a/<slug>/` on the website. `parse()` sets `lead` only if the text of the article doesn't start with it, otherwise the first paragraph becomes the lead. It sets `author_in_lead` for opinion pieces whose lead only introduces the author, their titles then get published as "Name Surname: Title". Set `MAX_AGE` if the source lists articles going years back, otherwise the bot would post them all, from the oldest.
