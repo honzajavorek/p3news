@@ -14,6 +14,7 @@ dependencies = [
     "jinja2>=3.1.6",
     "lxml>=6.2.1",
     "mastodon-py",
+    "pillow>=13.0.0",
     "pydantic",
     "python-slugify",
     "stamina",
