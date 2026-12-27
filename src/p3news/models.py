@@ -25,6 +25,7 @@ class Story(Article):
     lead: str
     text: str
     source_name: str
+    source_slug: str
     author: str | None = None
 
 

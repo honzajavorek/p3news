@@ -11,13 +11,20 @@ def test_article_path(create_story):
     story = create_story(title="Požár na Žižkově", url="https://example.com/a")
 
     assert re.fullmatch(
-        r"articles/pozar-na-zizkove-[0-9a-f]{8}\.html", article_path(story)
+        r"a/praha3/pozar-na-zizkove-[0-9a-f]{8}\.html", article_path(story)
     )
 
 
 def test_article_path_differs_for_same_titles(create_story):
     first = create_story(title="Same", url="https://example.com/a")
     second = create_story(title="Same", url="https://example.com/b")
+
+    assert article_path(first) != article_path(second)
+
+
+def test_article_path_differs_for_sources(create_story):
+    first = create_story(source_slug="praha3")
+    second = create_story(source_slug="drbna")
 
     assert article_path(first) != article_path(second)
 
@@ -77,7 +84,7 @@ def test_article_page(create_story):
     assert "<p>Text a</p>" in render_article(story)
     source_link = soup.select_one(f'a[href="{story.url}"]')
     assert source_link.get_text(strip=True) == "Zdroj: Praha 3"
-    assert soup.select_one('a[href="../index.html"]') is not None
+    assert soup.select_one('a[href="../../index.html"]') is not None
 
 
 def test_article_without_image(create_story):

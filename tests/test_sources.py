@@ -3,6 +3,7 @@ from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
 import pytest
+from slugify import slugify
 
 from p3news.sources import (
     SOURCES,
@@ -264,6 +265,10 @@ def test_prahain_unknown_date_is_an_error(read_fixture):
 
     with pytest.raises(ValueError, match="včera"):
         prahain.parse(html, TODAY)
+
+
+def test_names_of_sources_work_in_urls():
+    assert [slugify(name) for name in SOURCES] == list(SOURCES)
 
 
 @pytest.mark.parametrize(

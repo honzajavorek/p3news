@@ -104,9 +104,13 @@ def test_build_writes_pages(build, create_article):
 
     assert result.exit_code == 0, result.output
     index = (feed_path.parent / "index.html").read_text(encoding="utf-8")
-    [link] = re.findall(r'href="(articles/[^"]+)"', index)
+    [link] = re.findall(r'href="(a/up/[^"]+)"', index)
     page = (feed_path.parent / link).read_text(encoding="utf-8")
     assert SECOND_PARAGRAPH in page
+    [link_back] = re.findall(r'href="([^"]+index\.html)"', page)
+    assert (feed_path.parent / link / ".." / link_back).resolve() == (
+        feed_path.parent / "index.html"
+    ).resolve()
 
 
 def test_build_takes_lead_from_text(build, create_article):

@@ -33,7 +33,7 @@ def article_slug(story: Story) -> str:
 
 def article_path(story: Story) -> str:
     """Return the path of the article page relative to the site root"""
-    return f"articles/{article_slug(story)}.html"
+    return f"a/{story.source_slug}/{article_slug(story)}.html"
 
 
 def picture_path(story: Story) -> str:

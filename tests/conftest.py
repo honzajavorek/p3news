@@ -37,7 +37,11 @@ def create_article():
 @pytest.fixture
 def create_story(create_article):
     def create(slug: str = "a", day: int = 1, **kwargs) -> Story:
-        defaults = {"text": f"<p>Text {slug}</p>", "source_name": "Praha 3"}
+        defaults = {
+            "text": f"<p>Text {slug}</p>",
+            "source_name": "Praha 3",
+            "source_slug": "praha3",
+        }
         article = create_article(slug, day)
         return Story(**(article.model_dump() | defaults | kwargs))
 

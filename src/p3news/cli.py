@@ -71,7 +71,7 @@ def build(feed_path: Path, articles_path: Path, wait: float):
             try:
                 articles = fetch_articles(client, source, today, wait)
                 source_stories, broken = fetch_stories(
-                    client, source, articles, feed_path.parent, wait
+                    client, name, source, articles, feed_path.parent, wait
                 )
                 source_images = fetch_images(client, source_stories, wait)
             except Exception:  # one broken source mustn't stop the others
@@ -124,6 +124,7 @@ def keep_recent(
 
 def fetch_stories(
     client: httpx2.Client,
+    source_slug: str,
     source: Source,
     articles: list[Article],
     site_path: Path,
@@ -136,7 +137,7 @@ def fetch_stories(
         try:
             page = download(client, article.url).content
             content = extract_content(page, source.DROP, article.lead)
-            story = create_story(article, content, source.NAME)
+            story = create_story(article, content, source.NAME, source_slug)
             story = edit_picture(client, story, site_path, wait)
         except Exception:  # one broken article mustn't stop the others
             logger.exception(f"Article {article.url} failed")
@@ -147,7 +148,9 @@ def fetch_stories(
     return stories, failed
 
 
-def create_story(article: Article, content: Content, source_name: str) -> Story:
+def create_story(
+    article: Article, content: Content, source_name: str, source_slug: str
+) -> Story:
     title = article.title
     author = None
     if article.author_in_lead:
@@ -159,6 +162,7 @@ def create_story(article: Article, content: Content, source_name: str) -> Story:
         lead=content.lead,
         text=content.text,
         source_name=source_name,
+        source_slug=source_slug,
         author=author,
     )
 
@@ -190,7 +194,7 @@ def write_pages(site_path: Path, stories: list[Story]) -> None:
     index_path.write_text(render_index(stories), encoding="utf-8")
     for story in stories:
         path = site_path / article_path(story)
-        path.parent.mkdir(exist_ok=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(render_article(story), encoding="utf-8")
 
 

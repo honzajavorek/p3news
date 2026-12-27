@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ story.title }} — P3news{% endblock %}
 {% block content %}
-<p><a href="../index.html">Všechny články</a></p>
+<p><a href="../../index.html">Všechny články</a></p>
 <article>
 <h1>{{ story.title }}</h1>
 <time datetime="{{ story.published_at.isoformat() }}">{{ story.published_at|czech_date }}</time>

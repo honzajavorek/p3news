@@ -27,6 +27,7 @@ class Source(Protocol):
     def parse(self, content: bytes, today: date) -> list[Article]: ...
 
 
+# The names are in URLs of articles on the website, so renaming breaks links
 SOURCES: dict[str, Source] = {
     "praha3": praha3,
     # novatrojka is disabled, see docs/issues/more-sources.md
