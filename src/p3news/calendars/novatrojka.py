@@ -15,6 +15,8 @@ NAME = "Nová Trojka"
 
 VENUES = ["Nová Trojka"]
 
+parse_page = None
+
 DAY = r"(\w+) (\d+)\. ?(\d+)\."
 
 

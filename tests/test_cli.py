@@ -1,5 +1,6 @@
 import logging
 import re
+from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from io import BytesIO
 from types import SimpleNamespace
@@ -342,7 +343,11 @@ def test_keep_recent_includes_the_last_day(create_article):
 
 
 def create_calendar(
-    url: str, titles: list[str], days: int = 1, venues: tuple[str, ...] = ()
+    url: str,
+    titles: list[str],
+    days: int = 1,
+    venues: tuple[str, ...] = (),
+    parse_page: Callable[[Event, bytes], list[Event]] | None = None,
 ) -> SimpleNamespace:
     starts_on = datetime.now(cli.PRAGUE).date() + timedelta(days=days)
 
@@ -353,7 +358,7 @@ def create_calendar(
             raise ValueError("Unexpected date")
         return Event(
             title=title,
-            url="https://example.com",
+            url=f"https://example.com/{title}",
             starts_on=starts_on,
             ends_on=starts_on,
             source_name="Calendar",
@@ -365,6 +370,7 @@ def create_calendar(
         get_urls=lambda first_day, last_day: [url],
         select=lambda content: titles,
         parse=parse,
+        parse_page=parse_page,
     )
 
 
@@ -445,3 +451,60 @@ def test_build_ignores_the_city_even_if_calendar_of_the_venue_fails(build_calend
     assert result.exit_code == 1
     assert "Failed calendars: venue" in result.output
     assert titles == ["Film — Kino Aero"]
+
+
+def test_build_reads_pages_of_events(build_calendars):
+    def parse_page(event: Event, content: bytes) -> list[Event]:
+        assert SECOND_PARAGRAPH in content.decode()
+        return [
+            event.model_copy(
+                update={
+                    "title": f"{event.title} {days}",
+                    "starts_on": event.starts_on + timedelta(days=days),
+                    "ends_on": event.ends_on + timedelta(days=days),
+                }
+            )
+            for days in (-2, 0, 7, 30)
+        ]
+
+    result, titles = build_calendars(
+        {"venue": create_calendar("https://up.example", ["A"], parse_page=parse_page)}
+    )
+
+    assert result.exit_code == 0, result.output
+    assert titles == ["A 0", "A 7"]
+
+
+def test_build_reads_pages_only_of_upcoming_events(build_calendars):
+    def parse_page(event: Event, content: bytes) -> list[Event]:
+        raise AssertionError("Not to be called")
+
+    result, titles = build_calendars(
+        {
+            "venue": create_calendar(
+                "https://up.example", ["A"], days=31, parse_page=parse_page
+            )
+        }
+    )
+
+    assert result.exit_code == 0, result.output
+    assert titles == []
+
+
+def test_build_leaves_out_events_with_broken_pages(build_calendars):
+    # The path /broken doesn't exist
+    calendar = create_calendar(
+        "https://up.example",
+        ["Broken", "A"],
+        parse_page=lambda event, content: [event],
+    )
+    parse = calendar.parse
+    calendar.parse = lambda title, today: parse(title, today).model_copy(
+        update={"url": f"https://example.com/{title.lower()}"}
+    )
+
+    result, titles = build_calendars({"venue": calendar})
+
+    assert result.exit_code == 1
+    assert "Failed calendars: venue" in result.output
+    assert titles == ["A"]

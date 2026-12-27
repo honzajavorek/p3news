@@ -14,6 +14,8 @@ NAME = "Praha 3"
 
 VENUES = []
 
+parse_page = None
+
 # Disallowed by robots.txt, but the town hall allowed it, see
 # docs/superpowers/specs/2026-12-27-calendar-design.md
 WEEK_URL = (

@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import date
 from typing import Protocol
 
@@ -14,6 +14,11 @@ class Calendar(Protocol):
     # How the calendar of Praha 3 calls places whose events are in this calendar,
     # it's then ignored for them
     VENUES: Sequence[str]
+
+    # Gets an upcoming event and the content of its page, returns the event with
+    # details from there, or more events if it takes place several times. None if
+    # the list has everything and pages aren't to be downloaded.
+    parse_page: Callable[[Event, bytes], list[Event]] | None
 
     def get_urls(self, first_day: date, last_day: date) -> list[str]: ...
 

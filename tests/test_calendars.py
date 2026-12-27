@@ -1,4 +1,4 @@
-from datetime import date, time
+from datetime import date, datetime, time
 
 import pytest
 
@@ -115,6 +115,70 @@ def test_ulita_skips_event_without_date(parse):
 def test_ulita_unknown_date_is_an_error(parse):
     with pytest.raises(ValueError, match="brzy"):
         parse(ulita, "ulita", ("Termín neuveden", "brzy"))
+
+
+def test_ulita_page_with_several_sessions(parse, read_fixture):
+    event = parse(ulita, "ulita")[-1]
+
+    events = ulita.parse_page(event, read_fixture("calendars/ulita-event.html"))
+
+    assert events == [
+        event.model_copy(
+            update={
+                "starts_on": date(2027, 1, 17),
+                "ends_on": date(2027, 1, 17),
+                "starts_at": time(14),
+                "ends_at": time(18),
+            }
+        ),
+        event.model_copy(
+            update={
+                "starts_on": date(2027, 1, 24),
+                "ends_on": date(2027, 1, 24),
+                "starts_at": time(15),
+                "ends_at": time(17),
+            }
+        ),
+    ]
+
+
+def test_ulita_page_without_dates_is_an_error(parse):
+    event = parse(ulita, "ulita")[-1]
+
+    with pytest.raises(ValueError, match="No dates"):
+        ulita.parse_page(event, b"<html><body>Maintenance</body></html>")
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (
+            "04.01.2027 18:30 – 19:30",
+            (datetime(2027, 1, 4, 18, 30), datetime(2027, 1, 4, 19, 30)),
+        ),
+        (
+            "11.01.2027 09:00 – 15.01.2027 16:00",
+            (datetime(2027, 1, 11, 9), datetime(2027, 1, 15, 16)),
+        ),
+    ],
+)
+def test_ulita_session(text, expected):
+    assert ulita.parse_session(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "04.01.2027",
+        "04.01.2027 18:30",
+        "04.01.2027 18:30 – 17:30",
+        "15.01.2027 09:00 – 11.01.2027 16:00",
+        "každé pondělí 18:30 – 19:30",
+    ],
+)
+def test_ulita_unknown_session_is_an_error(text):
+    with pytest.raises(ValueError, match=text):
+        ulita.parse_session(text)
 
 
 def test_novatrojka(parse):

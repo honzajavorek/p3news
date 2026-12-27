@@ -235,7 +235,29 @@ def fetch_events(
                 if event:
                     events.append(event)
         time.sleep(wait)
-    return keep_upcoming(events, today, last_day), is_complete
+    events = keep_upcoming(events, today, last_day)
+    if calendar.parse_page:
+        events, are_pages_complete = fetch_event_pages(client, calendar, events, wait)
+        events = keep_upcoming(events, today, last_day)
+        is_complete = is_complete and are_pages_complete
+    return events, is_complete
+
+
+def fetch_event_pages(
+    client: httpx2.Client, calendar: Calendar, events: list[Event], wait: float
+) -> tuple[list[Event], bool]:
+    """Add details from pages of events, returning also whether all of them worked"""
+    detailed_events = []
+    is_complete = True
+    for event in events:
+        try:
+            page = download(client, event.url).content
+            detailed_events.extend(calendar.parse_page(event, page))
+        except Exception:  # one broken page mustn't stop the others
+            logger.exception(f"Event {event.url} failed")
+            is_complete = False
+        time.sleep(wait)
+    return detailed_events, is_complete
 
 
 def write_pages(site_path: Path, stories: list[Story], events: list[Event]) -> None:
