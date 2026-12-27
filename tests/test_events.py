@@ -2,7 +2,7 @@ from datetime import date, time
 
 import pytest
 
-from p3news.calendars import novatrojka, ulita
+from p3news.calendars import atrium, novatrojka, ulita, vozovna
 from p3news.events import (
     Event,
     drop_duplicates,
@@ -70,6 +70,16 @@ def test_soonest_first():
             "Rodiče dětí do 1 roku",
             "Podpůrná skupina pro rodiče do 1 roku — Nová Trojka",
             novatrojka.VENUES,
+        ),
+        (
+            "Louis Sclavis a Benjamin Moussay",
+            "Koncert Louis Sclavis a Benjamin Moussay — Atrium Žižkov",
+            atrium.VENUES,
+        ),
+        (
+            "Kurz fermentace – kimči",
+            "Kurz fermentace: Kimči — KC Vozovna",
+            vozovna.VENUES,
         ),
     ],
 )

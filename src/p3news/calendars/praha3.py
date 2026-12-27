@@ -5,7 +5,7 @@ from urllib.parse import urljoin
 from bs4 import Tag
 
 from p3news.events import Event
-from p3news.sources.html import select_items
+from p3news.sources.html import get_text, select_items
 
 
 BASE_URL = "https://www.praha3.cz/"
@@ -77,7 +77,3 @@ def parse_times(text: str) -> tuple[time, time]:
         raise ValueError(f"Unexpected time: {text}")
     hour, minute, end_hour, end_minute = map(int, match.groups())
     return time(hour, minute), time(end_hour, end_minute)
-
-
-def get_text(element: Tag) -> str:
-    return " ".join(element.get_text().split())

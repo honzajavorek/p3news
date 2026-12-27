@@ -11,10 +11,11 @@ The index has two sections, "Zprávy" with the articles and "Kalendář" with ev
 - **Praha 3**, a page per week. The website loads it from `/ajax/`, which `robots.txt` disallows. The town hall allowed Honza to use it.
 - **Ulita**, all events on one page, without times. The ones without a date are skipped.
 - **Nová Trojka**, all events on one page, with dates written by hand. On 2026-12-27 two of 18 had the previous year by mistake. If the written date has passed and its day of the week only fits the following year, the year is corrected.
+- **Atrium Žižkov** and **KC Vozovna**, all events on one page, without the times when they end. Both websites have the same template, so they share a parser. Exhibitions and courses are there from their first day to the last one, without a time.
 
 ## Duplicates
 
-Praha 3 lists most events of the other two as well, with times and with the venue at the end of the title. An event of Ulita or Nová Trojka is left out if Praha 3 has one at the same venue on the same day, at the same time (if both have it), and sharing at least half of the words of the shorter title. If in doubt, both stay.
+Praha 3 lists many events of the others as well, with times and with the venue at the end of the title. An event of another calendar is left out if Praha 3 has one at the same venue on the same day, at the same time (if both have it), and sharing at least half of the words of the shorter title. If in doubt, both stay.
 
 A calendar can also list the same event twice by mistake, under two URLs. On 2026-12-27 Praha 3 did it with one of 170. Only the first one stays if everything but the URL is the same. Events which repeat on other days or at other times all stay.
 

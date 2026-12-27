@@ -2,7 +2,15 @@ from datetime import date, time
 
 import pytest
 
-from p3news.calendars import CALENDARS, novatrojka, praha3, ulita
+from p3news.calendars import (
+    CALENDARS,
+    atrium,
+    kultura3,
+    novatrojka,
+    praha3,
+    ulita,
+    vozovna,
+)
 from p3news.events import Event
 
 
@@ -169,6 +177,69 @@ def test_novatrojka_dates(text, starts_on, ends_on):
 def test_novatrojka_unknown_dates_are_an_error(text):
     with pytest.raises(ValueError, match=text):
         novatrojka.parse_dates(text, TODAY)
+
+
+def test_atrium(parse):
+    event = parse(atrium, "atrium")[2]
+
+    assert event == Event(
+        title="Sousedské deskohraní",
+        url=event.url,
+        starts_on=date(2027, 1, 6),
+        ends_on=date(2027, 1, 6),
+        starts_at=time(17, 30),
+        source_name="Atrium Žižkov",
+    )
+    # Not the button, which may lead to a shop with tickets
+    assert event.url.startswith("https://atriumzizkov.cz/predstaveni/")
+
+
+def test_atrium_exhibition(parse):
+    event = parse(atrium, "atrium")[0]
+
+    assert (event.starts_on, event.ends_on) == (date(2026, 11, 6), date(2027, 4, 4))
+    assert event.starts_at is None
+
+
+def test_vozovna(parse):
+    event = parse(vozovna, "vozovna")[0]
+
+    assert event == Event(
+        title="Kurz fermentace – základy kvašení",
+        url="https://kcvozovna.cz/predstaveni/komunitni/kurz-fermentace-2/06-01-27-v-17-00/",
+        starts_on=date(2027, 1, 6),
+        ends_on=date(2027, 1, 6),
+        starts_at=time(17),
+        source_name="KC Vozovna",
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("středa 6. 1. 27 v 16 h", (date(2027, 1, 6), date(2027, 1, 6), time(16))),
+        ("středa 6. 1. 27 v 17.30", (date(2027, 1, 6), date(2027, 1, 6), time(17, 30))),
+        ("pátek 12. 2. 27 ve 20 h", (date(2027, 2, 12), date(2027, 2, 12), time(20))),
+        ("1. 10. 26 — 31. 12. 26", (date(2026, 10, 1), date(2026, 12, 31), None)),
+    ],
+)
+def test_kultura3_dates(text, expected):
+    assert kultura3.parse_date_time(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "úterý 6. 1. 27 v 16 h",
+        "středa 6. 1. 27",
+        "středa 6. 1. 27 v 16",
+        "4. 4. 27 — 6. 11. 26",
+        "každou středu",
+    ],
+)
+def test_kultura3_unknown_dates_are_an_error(text):
+    with pytest.raises(ValueError, match=text):
+        kultura3.parse_date_time(text)
 
 
 @pytest.mark.parametrize("calendar", CALENDARS.values())

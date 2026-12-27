@@ -4,6 +4,7 @@ from datetime import date, time
 
 from bs4 import Tag
 
+from p3news.dates import WEEKDAYS
 from p3news.events import Event
 from p3news.sources.html import select_items
 
@@ -13,8 +14,6 @@ logger = logging.getLogger(__name__)
 NAME = "Nová Trojka"
 
 VENUES = ["Nová Trojka"]
-
-WEEKDAYS = ["pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota", "neděle"]
 
 DAY = r"(\w+) (\d+)\. ?(\d+)\."
 

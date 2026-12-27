@@ -4,7 +4,7 @@ from typing import Protocol
 
 from bs4 import Tag
 
-from p3news.calendars import novatrojka, praha3, ulita
+from p3news.calendars import atrium, novatrojka, praha3, ulita, vozovna
 from p3news.events import Event
 
 
@@ -27,4 +27,6 @@ CALENDARS: dict[str, Calendar] = {
     "praha3": praha3,
     "ulita": ulita,
     "novatrojka": novatrojka,
+    "atrium": atrium,
+    "vozovna": vozovna,
 }
