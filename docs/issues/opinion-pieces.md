@@ -6,6 +6,6 @@ praha3.cz publishes opinion pieces by members of the council (URLs contain `/naz
 
 - Show the author's party in the picture.
 - Get photos of Traub, Patočková, Šobrová, Plášek, Ille and Sláma, programydovoleb.cz has none.
-- Get a sharper photo of Bartko, the face in his is only a few dozen pixels wide.
+- Get sharper photos, see [photo quality](photo-quality.md).
 
 The tag "Názory zastupitelů" isn't a reliable signal: on 2026-12-26 "Klidný Advent" had the URL, but no tags.
