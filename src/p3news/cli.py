@@ -25,7 +25,7 @@ from p3news.pages import (
     render_index,
 )
 from p3news.pictures import optimize_picture
-from p3news.portraits import MEDIA_TYPE, add_portrait, read_photo
+from p3news.portraits import MEDIA_TYPE, draw_portrait, read_photo
 from p3news.sources import SOURCES, Source
 from p3news.web import HEADERS, create_client, download
 
@@ -145,7 +145,7 @@ def fetch_stories(
             page = download(client, article.url).content
             content = extract_content(page, source.DROP, article.lead)
             story = create_story(article, content, source.NAME, source_slug)
-            story = edit_picture(client, story, site_path, wait)
+            story = save_portrait(story, site_path)
             story = save_page_picture(client, story, site_path, wait)
         except Exception:  # one broken article mustn't stop the others
             logger.exception(f"Article {article.url} failed")
@@ -175,19 +175,15 @@ def create_story(
     )
 
 
-def edit_picture(
-    client: httpx2.Client, story: Story, site_path: Path, wait: float
-) -> Story:
-    """Put a photo of the author into the picture of a story, if there is one"""
+def save_portrait(story: Story, site_path: Path) -> Story:
+    """Replace the picture of a story with a portrait of its author, if there is one"""
     if story.author is None or story.image_url is None:
         return story
     photo = read_photo(story.author)
     if photo is None:
         logger.warning(f"No photo of {story.author}")
         return story
-    original = download(client, story.image_url).content
-    time.sleep(wait)
-    picture = add_portrait(original, photo)
+    picture = draw_portrait(photo, story.image_url)
     relative_path = picture_path(story)
     path = site_path / relative_path
     path.parent.mkdir(parents=True, exist_ok=True)

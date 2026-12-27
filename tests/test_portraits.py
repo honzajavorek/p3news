@@ -1,15 +1,20 @@
 from io import BytesIO
+from itertools import pairwise
 
 import pytest
 from PIL import Image
 
-from p3news.portraits import PHOTOS_PATH, add_portrait, photo_path, read_photo
+from p3news.portraits import PHOTOS_PATH, draw_portrait, photo_path, read_photo
 
 
 TOLERANCE = 12
 BORDER_COLOR = (0xA4, 0xE7, 0xCD)
-RED = (255, 0, 0)
+GREEN = (0x01, 0x64, 0x3E)
 BLUE = (0, 0, 255)
+COALITION_URL = "https://www.praha3.cz/getFile/id:846510/type:medium/nazory-koalice.jpg"
+OPPOSITION_URL = (
+    "https://www.praha3.cz/getFile/id:846994/type:medium/nazory-opozice.jpg"
+)
 
 
 def create_image(size: tuple[int, int], color: tuple[int, int, int]) -> bytes:
@@ -29,57 +34,63 @@ def assert_color(image: Image.Image, point: tuple[int, int], expected: tuple) ->
     )
 
 
-def test_portrait_is_in_bottom_right_corner():
-    picture = create_image((600, 337), RED)
-    photo = create_image((100, 100), BLUE)
-
-    result = add_portrait(picture, photo)
+def test_portrait_is_in_the_middle():
+    result = draw_portrait(create_image((100, 100), BLUE), COALITION_URL)
 
     image = Image.open(BytesIO(result))
     assert image.size == (600, 337)
     assert image.format == "WEBP"
     image = open_image(result)
-    # circle: x 424-580, y 161-317, center (502, 239)
-    assert_color(image, (502, 239), BLUE)
-    assert_color(image, (502, 175), BLUE)
-    assert_color(image, (502, 166), BORDER_COLOR)
-    assert_color(image, (429, 239), BORDER_COLOR)
-    assert_color(image, (575, 239), BORDER_COLOR)
-    assert_color(image, (502, 312), BORDER_COLOR)
-    assert_color(image, (590, 239), RED)
-    assert_color(image, (502, 327), RED)
-    assert_color(image, (428, 165), RED)
-    assert_color(image, (300, 100), RED)
+    # circle: x 180-420, y 48-288, center (300, 168)
+    assert_color(image, (300, 168), BLUE)
+    assert_color(image, (300, 62), BLUE)
+    assert_color(image, (300, 52), BORDER_COLOR)
+    assert_color(image, (184, 168), BORDER_COLOR)
+    assert_color(image, (415, 168), BORDER_COLOR)
+    assert_color(image, (300, 283), BORDER_COLOR)
+    assert_color(image, (300, 42), GREEN)
+    assert_color(image, (174, 168), GREEN)
+    assert_color(image, (426, 168), GREEN)
+    assert_color(image, (300, 294), GREEN)
 
 
-def test_portrait_scales_with_picture():
-    picture = create_image((1200, 674), RED)
-    photo = create_image((100, 100), BLUE)
+def test_coalition_has_plain_background():
+    image = open_image(draw_portrait(create_image((100, 100), BLUE), COALITION_URL))
 
-    image = open_image(add_portrait(picture, photo))
-
-    assert_color(image, (1004, 478), BLUE)
-    assert_color(image, (1004, 332), BORDER_COLOR)
-    assert_color(image, (1180, 478), RED)
+    for x in range(600):
+        assert_color(image, (x, 20), GREEN)
 
 
-def test_portrait_fits_into_tall_picture():
-    picture = create_image((337, 600), RED)
-    photo = create_image((100, 100), BLUE)
+def test_opposition_has_striped_background():
+    image = open_image(draw_portrait(create_image((100, 100), BLUE), OPPOSITION_URL))
 
-    image = open_image(add_portrait(picture, photo))
+    for y in (20, 320):
+        is_light = [image.getpixel((x, y))[0] > 90 for x in range(600)]
+        stripes = sum(b and not a for a, b in pairwise(is_light))
+        assert 60 <= stripes <= 64
+        assert 0.1 < sum(is_light) / 600 < 0.3
+    # stripes rise to the right
+    light = [x for x in range(100, 500) if image.getpixel((x, 20))[0] > 150]
+    assert light
+    assert all(image.getpixel((x - 10, 30))[0] > 90 for x in light)
 
-    assert_color(image, (239, 502), BLUE)
-    assert_color(image, (239, 429), BORDER_COLOR)
-    assert_color(image, (327, 502), RED)
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.praha3.cz/getFile/id:1/type:medium/budova.jpg",
+        "https://www.praha3.cz/getFile/id:1/type:medium/nove-nazory-opozice.jpg",
+        "https://www.praha3.cz/nazory-opozice.jpg/budova.jpg",
+    ],
+)
+def test_unknown_picture_is_an_error(url):
+    with pytest.raises(ValueError, match="budova|nove-nazory"):
+        draw_portrait(create_image((100, 100), BLUE), url)
 
 
 def test_photo_which_is_not_square_is_an_error():
-    picture = create_image((600, 337), RED)
-    photo = create_image((100, 120), BLUE)
-
     with pytest.raises(ValueError, match="square"):
-        add_portrait(picture, photo)
+        draw_portrait(create_image((100, 120), BLUE), COALITION_URL)
 
 
 def test_photo_path():

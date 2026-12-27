@@ -1,5 +1,7 @@
 from io import BytesIO
+from math import ceil
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from PIL import Image, ImageDraw
 from slugify import slugify
@@ -8,39 +10,70 @@ from slugify import slugify
 PHOTOS_PATH = Path(__file__).parent / "photos"
 
 MEDIA_TYPE = "image/webp"
+PICTURE_SIZE = (600, 337)
+BACKGROUND_COLOR = "#01643E"
 BORDER_COLOR = "#A4E7CD"
-# sizes for a picture whose shorter side is BASE_SIZE px, scaled otherwise
-BASE_SIZE = 337
-PORTRAIT_SIZE = 156
-BORDER_WIDTH = 10
-MARGIN = 20
+PORTRAIT_SIZE = 240
+BORDER_WIDTH = 8
 SUPERSAMPLING = 4
 
+# measured in the picture praha3.cz has for the opposition
+STRIPE_COLOR = "#C9F2E2"
+STRIPE_SPACING = 9.5625  # horizontally
+STRIPE_WIDTH = 1.5
 
-def add_portrait(picture: bytes, photo: bytes) -> bytes:
-    """Draw a square photo into a circle in the bottom right corner of a picture"""
+# names of generic pictures on praha3.cz, and whether they have stripes
+BACKGROUNDS = {"nazory-koalice.jpg": False, "nazory-opozice.jpg": True}
+
+
+def draw_portrait(photo: bytes, picture_url: str) -> bytes:
+    """Draw a square photo in a circle on the background of a generic picture"""
     source = Image.open(BytesIO(photo)).convert("RGB")
     if source.width != source.height:
         raise ValueError(f"photo must be square, got {source.size}")
 
-    image = Image.open(BytesIO(picture)).convert("RGBA")
-    scale = min(image.size) / BASE_SIZE
-    size = round(PORTRAIT_SIZE * scale)
-    border = round(BORDER_WIDTH * scale)
-    margin = round(MARGIN * scale)
-    x = image.width - margin - size
-    y = image.height - margin - size
+    image = draw_background(has_stripes(picture_url))
+    x = (image.width - PORTRAIT_SIZE) // 2
+    y = (image.height - PORTRAIT_SIZE) // 2
+    image.paste(
+        BORDER_COLOR,
+        (x, y, x + PORTRAIT_SIZE, y + PORTRAIT_SIZE),
+        circle_mask(PORTRAIT_SIZE),
+    )
 
-    border_fill = Image.new("RGBA", (size, size), BORDER_COLOR)
-    image.paste(border_fill, (x, y), circle_mask(size))
-
-    inner_size = size - 2 * border
+    inner_size = PORTRAIT_SIZE - 2 * BORDER_WIDTH
     inner_photo = source.resize((inner_size, inner_size), Image.Resampling.LANCZOS)
-    image.paste(inner_photo, (x + border, y + border), circle_mask(inner_size))
+    image.paste(
+        inner_photo, (x + BORDER_WIDTH, y + BORDER_WIDTH), circle_mask(inner_size)
+    )
 
     buffer = BytesIO()
     image.save(buffer, format="WEBP", quality=90)
     return buffer.getvalue()
+
+
+def has_stripes(picture_url: str) -> bool:
+    """Tell if the generic picture is the striped one, for the opposition"""
+    name = urlsplit(picture_url).path.rpartition("/")[2]
+    if name not in BACKGROUNDS:
+        raise ValueError(f"Unknown picture of an opinion piece: {picture_url}")
+    return BACKGROUNDS[name]
+
+
+def draw_background(striped: bool) -> Image.Image:
+    """Return the generic picture without the silhouette of a person"""
+    width, height = (side * SUPERSAMPLING for side in PICTURE_SIZE)
+    image = Image.new("RGB", (width, height), BACKGROUND_COLOR)
+    if striped:
+        draw = ImageDraw.Draw(image)
+        spacing = STRIPE_SPACING * SUPERSAMPLING
+        for i in range(1, ceil((width + height) / spacing)):
+            draw.line(
+                (i * spacing, 0, i * spacing - height, height),
+                fill=STRIPE_COLOR,
+                width=round(STRIPE_WIDTH * SUPERSAMPLING),
+            )
+    return image.resize(PICTURE_SIZE, Image.Resampling.LANCZOS)
 
 
 def circle_mask(size: int) -> Image.Image:

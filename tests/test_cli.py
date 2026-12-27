@@ -47,6 +47,7 @@ ARTICLE_PAGE = (
 
 
 PICTURE_URL = "https://example.com/picture.webp"
+OPINION_PICTURE_URL = "https://example.com/nazory-opozice.jpg"
 
 
 def create_picture() -> bytes:
@@ -235,7 +236,7 @@ def create_opinion(
     defaults = {
         "lead": f"{author} (ODS)",
         "author_in_lead": True,
-        "image_url": PICTURE_URL,
+        "image_url": OPINION_PICTURE_URL,
     }
     return create_article(slug, **(defaults | kwargs))
 
@@ -249,7 +250,7 @@ def test_build_adds_photo_of_author(build, create_article):
     [path] = (feed_path.parent / "images").iterdir()
     with Image.open(path) as image:
         assert (image.format, image.size) == ("WEBP", (600, 337))
-        border_color = image.convert("RGB").getpixel((429, 239))
+        border_color = image.convert("RGB").getpixel((184, 168))
     mint = ImageColor.getrgb("#A4E7CD")
     assert border_color == pytest.approx(mint, abs=12)
     [story] = TypeAdapter(list[Story]).validate_json(articles_path.read_bytes())
@@ -261,15 +262,17 @@ def test_build_adds_photo_of_author(build, create_article):
     assert (enclosure.href, enclosure.type) == (story.image_url, "image/webp")
     assert int(enclosure.length) == path.stat().st_size
     page = (feed_path.parent / article_path(story)).read_text(encoding="utf-8")
-    # The page has its own smaller version, the rest links the edited picture
+    # The page has its own smaller version, the rest links the drawn picture
     assert story.image_url not in page
     with Image.open(feed_path.parent / page_picture_path(story)) as image:
-        assert image.convert("RGB").getpixel((429, 239)) == pytest.approx(mint, abs=12)
+        assert image.convert("RGB").getpixel((184, 168)) == pytest.approx(mint, abs=12)
 
 
 def test_build_keeps_picture_without_photo_of_author(build, create_article, caplog):
     caplog.set_level(logging.INFO)
-    article = create_opinion(create_article, author="Nikdo Neznámý")
+    article = create_opinion(
+        create_article, author="Nikdo Neznámý", image_url=PICTURE_URL
+    )
 
     result, feed_path, articles_path = build(
         {"up": create_source("https://up.example", [article])}
@@ -282,9 +285,9 @@ def test_build_keeps_picture_without_photo_of_author(build, create_article, capl
     assert "No photo of Nikdo Neznámý" in caplog.text
 
 
-def test_build_leaves_out_article_with_broken_picture(build, create_article):
+def test_build_leaves_out_opinion_with_unknown_picture(build, create_article):
     articles = [
-        create_opinion(create_article, "x", image_url="https://example.com/a"),
+        create_opinion(create_article, "x", image_url=PICTURE_URL),
         create_opinion(create_article, "a"),
     ]
 
