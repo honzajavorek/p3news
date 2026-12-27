@@ -39,6 +39,7 @@ def parse(item: Tag, today: date) -> Event | None:
         starts_on=starts_on,
         ends_on=ends_on,
         place=item.select_one("p:has(.fa-map-marker-alt)").text.strip(),
+        source_name=NAME,
     )
 
 

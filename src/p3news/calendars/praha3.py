@@ -32,7 +32,10 @@ def get_urls(first_day: date, last_day: date) -> list[str]:
 
 def select(content: bytes) -> list[Tag]:
     days = select_items(content, ".calendar-item", "events")
-    return [item for day in days for item in day.select(".item-event")]
+    # Days without events have just a label and a date. Taking everything else
+    # makes changes of the markup fail instead of looking like an empty week.
+    events = ":scope > :not(.item-label, .item-date) > *"
+    return [item for day in days for item in day.select(events)]
 
 
 def parse(item: Tag, today: date) -> Event:
@@ -48,6 +51,7 @@ def parse(item: Tag, today: date) -> Event:
         starts_at=starts_at,
         ends_at=ends_at,
         place=None if place == "-" else place,
+        source_name=NAME,
     )
 
 

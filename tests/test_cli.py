@@ -356,6 +356,7 @@ def create_calendar(
             url="https://example.com",
             starts_on=starts_on,
             ends_on=starts_on,
+            source_name="Calendar",
         )
 
     return SimpleNamespace(

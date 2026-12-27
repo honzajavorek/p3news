@@ -1,8 +1,12 @@
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import date, time
 
 from pydantic import BaseModel
 from slugify import slugify
+
+
+# Slug of the calendar which lists events of the others as well
+CITY = "praha3"
 
 
 class Event(BaseModel):
@@ -13,7 +17,7 @@ class Event(BaseModel):
     starts_at: time | None = None
     ends_at: time | None = None
     place: str | None = None
-    source_name: str = ""
+    source_name: str
 
 
 def keep_upcoming(events: list[Event], first_day: date, last_day: date) -> list[Event]:
@@ -28,6 +32,20 @@ def soonest_first(events: list[Event]) -> list[Event]:
     return sorted(
         events, key=lambda event: (event.starts_on, event.starts_at or time.min)
     )
+
+
+def merge_calendars(
+    events: Mapping[str, list[Event]], venues: Mapping[str, Sequence[str]]
+) -> list[Event]:
+    """Merge events of calendars, given by slugs, without duplicates"""
+    city_events = events.get(CITY, [])
+    merged = []
+    for slug, calendar_events in events.items():
+        if slug == CITY:
+            merged += calendar_events
+        else:
+            merged += drop_duplicates(calendar_events, city_events, venues[slug])
+    return merged
 
 
 def drop_duplicates(

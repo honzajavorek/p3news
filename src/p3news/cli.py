@@ -12,7 +12,7 @@ from p3news.bot import post_articles
 from p3news.calendars import CALENDARS, Calendar
 from p3news.content import Content, extract_content, parse_author
 from p3news.dates import PRAGUE
-from p3news.events import Event, drop_duplicates, keep_upcoming
+from p3news.events import Event, keep_upcoming, merge_calendars
 from p3news.feed import build_feed
 from p3news.models import Article, EnclosedImage, Story
 from p3news.pages import (
@@ -213,11 +213,8 @@ def fetch_calendars(
             logger.info(f"Found {len(events[slug])} events")
             if not is_complete:
                 failed.append(slug)
-    city_events = events.get("praha3", [])
-    merged = []
-    for slug, calendar_events in events.items():
-        merged += drop_duplicates(calendar_events, city_events, CALENDARS[slug].VENUES)
-    return merged, failed
+    venues = {slug: calendar.VENUES for slug, calendar in CALENDARS.items()}
+    return merge_calendars(events, venues), failed
 
 
 def fetch_events(
@@ -236,7 +233,6 @@ def fetch_events(
                 is_complete = False
             else:
                 if event:
-                    event.source_name = calendar.NAME
                     events.append(event)
         time.sleep(wait)
     return keep_upcoming(events, today, last_day), is_complete

@@ -3,14 +3,20 @@ from datetime import date, time
 import pytest
 
 from p3news.calendars import novatrojka, ulita
-from p3news.events import Event, drop_duplicates, keep_upcoming, soonest_first
+from p3news.events import (
+    Event,
+    drop_duplicates,
+    keep_upcoming,
+    merge_calendars,
+    soonest_first,
+)
 
 
 DAY = date(2027, 1, 5)
 
 
 def create_event(title: str = "Title", **kwargs) -> Event:
-    defaults = {"url": "https://example.com", "starts_on": DAY}
+    defaults = {"url": "https://example.com", "starts_on": DAY, "source_name": "Ulita"}
     fields = defaults | kwargs
     return Event(title=title, **({"ends_on": fields["starts_on"]} | fields))
 
@@ -103,3 +109,34 @@ def test_event_for_several_days_is_duplicate_of_one_of_them():
     ]
 
     assert drop_duplicates([event], city, ulita.VENUES) == []
+
+
+@pytest.mark.parametrize(
+    ("title", "is_duplicate"),
+    [("Jóga ráno venku dnes", True), ("Jóga zítra venku dnes", False)],
+)
+def test_duplicates_share_at_least_half_of_words(title, is_duplicate):
+    event = create_event(title)
+    city = [create_event("Jóga ráno pro seniory — Komunitní centrum Hasičárna")]
+
+    remaining = drop_duplicates([event], city, ulita.VENUES)
+
+    assert remaining == ([] if is_duplicate else [event])
+
+
+def test_merge_calendars():
+    city_event = create_event("Jóga — Venue")
+    other_event = create_event("Kvíz")
+
+    merged = merge_calendars(
+        {"praha3": [city_event], "venue": [create_event("Jóga"), other_event]},
+        {"praha3": [], "venue": ["Venue"]},
+    )
+
+    assert merged == [city_event, other_event]
+
+
+def test_merge_calendars_without_the_city():
+    event = create_event("Jóga")
+
+    assert merge_calendars({"venue": [event]}, {"venue": ["Venue"]}) == [event]

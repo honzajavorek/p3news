@@ -49,6 +49,7 @@ def test_praha3(parse):
         starts_at=time(14),
         ends_at=time(15, 15),
         place="Štítného 520/5, Praha 3",
+        source_name="Praha 3",
     )
 
 
@@ -89,6 +90,7 @@ def test_ulita(parse):
         starts_on=date(2027, 1, 4),
         ends_on=date(2027, 1, 4),
         place="Hasičárna - K Lučinám 2591/23, Praha 3",
+        source_name="Ulita",
     )
 
 
@@ -117,6 +119,7 @@ def test_novatrojka(parse):
         ends_on=date(2027, 1, 5),
         starts_at=time(9, 30),
         ends_at=time(11, 30),
+        source_name="Nová Trojka",
     )
 
 
@@ -178,3 +181,18 @@ def test_praha3_week_without_events():
     html = b'<div class="calendar"><div class="calendar-item"></div></div>'
 
     assert praha3.select(html) == []
+
+
+def test_praha3_renamed_wrappers_do_not_lose_events(parse, read_fixture):
+    html = read_fixture("calendars/praha3-2026-12-28.html")
+    count = html.count(b'class="item-event"')
+
+    renamed = html.replace(b'"item-event"', b'"x"').replace(b'"item-events"', b'"y"')
+
+    assert count > 0
+    assert len(praha3.select(renamed)) == count
+
+
+def test_praha3_unknown_markup_of_event_is_an_error(parse):
+    with pytest.raises(AttributeError):
+        parse(praha3, "praha3-2026-12-28", ("event-time", "renamed"))

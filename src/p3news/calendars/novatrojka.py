@@ -44,6 +44,7 @@ def parse(item: Tag, today: date) -> Event:
         ends_on=ends_on,
         starts_at=starts_at,
         ends_at=ends_at,
+        source_name=NAME,
     )
 
 
