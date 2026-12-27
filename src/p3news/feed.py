@@ -2,7 +2,7 @@ from xml.etree import ElementTree as ET
 
 from slugify import slugify
 
-from p3news.models import EnclosedImage, Story, newest_first
+from p3news.models import Story, newest_first
 from p3news.pages import SITE_URL
 
 
@@ -11,7 +11,7 @@ NAMESPACE = "http://www.w3.org/2005/Atom"
 FEED_ID = "bvRcCoa!d_UeE4WBeZLcG6qnB*!9xP"
 
 
-def build_feed(stories: list[Story], images: dict[str, EnclosedImage]) -> bytes:
+def build_feed(stories: list[Story]) -> bytes:
     stories = newest_first(stories)
 
     feed = ET.Element("feed", {"xmlns": NAMESPACE, "xml:lang": "cs"})
@@ -23,11 +23,11 @@ def build_feed(stories: list[Story], images: dict[str, EnclosedImage]) -> bytes:
     add_text(author, "email", "mail@honzajavorek.cz")
     add_link(feed, "alternate", SITE_URL)
     for story in stories:
-        add_entry(feed, story, images)
+        add_entry(feed, story)
     return ET.tostring(feed, encoding="utf-8", xml_declaration=True)
 
 
-def add_entry(feed: ET.Element, story: Story, images: dict[str, EnclosedImage]) -> None:
+def add_entry(feed: ET.Element, story: Story) -> None:
     entry = ET.SubElement(feed, "entry")
     add_text(entry, "id", story.url)
     add_text(entry, "title", story.title)
@@ -36,13 +36,12 @@ def add_entry(feed: ET.Element, story: Story, images: dict[str, EnclosedImage]) 
     add_text(entry, "summary", story.lead)
     add_link(entry, "alternate", story.url)
     if story.image_url:
-        image = images[story.image_url]
         add_link(
             entry,
             "enclosure",
             story.image_url,
-            type=image.media_type,
-            length=str(image.size),
+            type=story.image.media_type,
+            length=str(story.image.size),
         )
     for tag in story.tags:
         ET.SubElement(entry, "category", {"term": slugify(tag), "label": tag})

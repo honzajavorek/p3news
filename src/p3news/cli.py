@@ -27,7 +27,7 @@ from p3news.pages import (
 from p3news.pictures import optimize_picture
 from p3news.portraits import MEDIA_TYPE, add_portrait, read_photo
 from p3news.sources import SOURCES, Source
-from p3news.web import HEADERS, create_client, download, fetch_image_info
+from p3news.web import HEADERS, create_client, download
 
 
 logger = logging.getLogger(__name__)
@@ -69,7 +69,6 @@ def build(feed_path: Path, articles_path: Path, wait: float):
     """Fetch articles and write the feed and the website, without posting anything"""
     today = datetime.now(PRAGUE).date()
     stories: list[Story] = []
-    images: dict[str, EnclosedImage] = {}
     failed_sources = []
     failed_articles = []
     with create_client() as client:
@@ -80,20 +79,18 @@ def build(feed_path: Path, articles_path: Path, wait: float):
                 source_stories, broken = fetch_stories(
                     client, slug, source, articles, feed_path.parent, wait
                 )
-                source_images = fetch_images(client, source_stories, wait)
             except Exception:  # one broken source mustn't stop the others
                 logger.exception(f"Source {slug} failed")
                 failed_sources.append(slug)
             else:
                 logger.info(f"Found {len(source_stories)} articles")
                 stories.extend(source_stories)
-                images.update(source_images)
                 failed_articles.extend(broken)
         events, failed_calendars = fetch_calendars(client, today, wait)
 
     if stories:
         feed_path.parent.mkdir(parents=True, exist_ok=True)
-        feed_path.write_bytes(build_feed(stories, images))
+        feed_path.write_bytes(build_feed(stories))
         write_pages(feed_path.parent, stories, events)
         articles_path.write_bytes(STORIES.dump_json(stories, indent=2))
         logger.info(f"Wrote {len(stories)} articles to {feed_path}")
@@ -208,14 +205,18 @@ def save_page_picture(
         return story
     if story.image_path:
         original = story.image_path.read_bytes()
+        media_type = MEDIA_TYPE
     else:
-        original = download(client, story.image_url).content
+        response = download(client, story.image_url)
+        original = response.content
+        media_type = response.headers["Content-Type"]
         time.sleep(wait)
     picture, size = optimize_picture(original)
     path = site_path / page_picture_path(story)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(picture)
-    return story.model_copy(update={"picture_size": size})
+    image = EnclosedImage(media_type=media_type, size=len(original))
+    return story.model_copy(update={"image": image, "picture_size": size})
 
 
 def fetch_calendars(
@@ -290,21 +291,6 @@ def write_pages(site_path: Path, stories: list[Story], events: list[Event]) -> N
         path = site_path / article_path(story)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(render_article(story), encoding="utf-8")
-
-
-def fetch_images(
-    client: httpx2.Client, articles: list[Article], wait: float
-) -> dict[str, EnclosedImage]:
-    images = {}
-    for article in articles:
-        if article.image_path:
-            images[article.image_url] = EnclosedImage(
-                media_type=MEDIA_TYPE, size=article.image_path.stat().st_size
-            )
-        elif article.image_url:
-            images[article.image_url] = fetch_image_info(client, article.image_url)
-            time.sleep(wait)
-    return images
 
 
 @main.command()

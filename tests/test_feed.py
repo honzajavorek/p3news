@@ -9,7 +9,7 @@ from p3news.models import EnclosedImage
 def test_newest_article_is_first(create_story):
     articles = [create_story("a", 1), create_story("c", 3), create_story("b", 2)]
 
-    feed = feedparser.parse(build_feed(articles, {}))
+    feed = feedparser.parse(build_feed(articles))
 
     assert [entry.title for entry in feed.entries] == ["Title c", "Title b", "Title a"]
 
@@ -17,7 +17,7 @@ def test_newest_article_is_first(create_story):
 def test_updated_dates_come_from_articles(create_story):
     articles = [create_story("a", 1), create_story("b", 2)]
 
-    feed = feedparser.parse(build_feed(articles, {}))
+    feed = feedparser.parse(build_feed(articles))
 
     assert [entry.updated for entry in feed.entries] == [
         "2026-12-02T00:00:00+00:00",
@@ -28,13 +28,12 @@ def test_updated_dates_come_from_articles(create_story):
 
 def test_entry(create_story):
     article = create_story(
-        tags=["Názory zastupitelů"], image_url="https://example.com/a.jpg"
+        tags=["Názory zastupitelů"],
+        image_url="https://example.com/a.jpg",
+        image=EnclosedImage(media_type="image/webp", size=123),
     )
-    image = EnclosedImage(media_type="image/webp", size=123)
 
-    entry = feedparser.parse(
-        build_feed([article], {"https://example.com/a.jpg": image})
-    ).entries[0]
+    entry = feedparser.parse(build_feed([article])).entries[0]
 
     assert entry.id == entry.link == "https://example.com/a"
     assert entry.summary == "Lead a"
@@ -47,6 +46,6 @@ def test_entry(create_story):
 
 
 def test_feed_links_website(create_story):
-    feed = feedparser.parse(build_feed([create_story()], {})).feed
+    feed = feedparser.parse(build_feed([create_story()])).feed
 
     assert feed.link == "https://honzajavorek.github.io/p3news/"

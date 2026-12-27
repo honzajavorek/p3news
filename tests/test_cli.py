@@ -162,8 +162,7 @@ def test_build_leaves_out_articles_with_unknown_author(build, create_article):
 
 @pytest.mark.parametrize("slug", ["broken", "empty"])
 def test_build_leaves_out_broken_articles(build, create_article, slug):
-    # A broken image as well, so that fetching it would fail the whole source
-    broken = create_article(slug, lead=None, image_url="https://example.com/broken")
+    broken = create_article(slug, lead=None)
     articles = [broken, create_article("a", lead=None)]
 
     result, feed_path, articles_path = build(
@@ -315,7 +314,9 @@ def test_build_keeps_picture_of_other_articles(build, create_article):
     assert f'<img src="{path.name}" width="600" height="337"' in page
     assert PICTURE_URL not in page
     [entry] = feedparser.parse(feed_path.read_bytes()).entries
-    assert entry.enclosures[0].href == PICTURE_URL
+    [enclosure] = entry.enclosures
+    assert (enclosure.href, enclosure.type) == (PICTURE_URL, "image/webp")
+    assert int(enclosure.length) == len(PICTURE)
 
 
 def test_build_leaves_out_only_article_with_broken_picture(build, create_article):

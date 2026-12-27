@@ -27,6 +27,7 @@ class Story(Article):
     source_name: str
     source_slug: str
     author: str | None = None
+    image: EnclosedImage | None = None
     picture_size: tuple[int, int] | None = None
 
 
