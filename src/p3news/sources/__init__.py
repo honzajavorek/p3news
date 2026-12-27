@@ -8,6 +8,7 @@ from p3news.sources import (
     drbna,
     mestemnakole,
     praha3,
+    prahain,
     zdopravy,
 )
 
@@ -33,4 +34,5 @@ SOURCES: dict[str, Source] = {
     "mestemnakole": mestemnakole,
     "drbna": drbna,
     "aktualne": aktualne,
+    "prahain": prahain,
 }

@@ -11,6 +11,7 @@ from p3news.sources import (
     mestemnakole,
     novatrojka,
     praha3,
+    prahain,
     zdopravy,
 )
 
@@ -215,8 +216,59 @@ def test_aktualne_article_without_lead_is_an_error(read_fixture):
         aktualne.parse(html, TODAY)
 
 
+def test_prahain(read_fixture):
+    articles = prahain.parse(read_fixture("prahain.html"), TODAY)
+
+    article = articles[1]
+    assert article.title == (
+        "Dvanáct stánků, žádný nával. Adventní Jiřák budí rozporuplné reakce"
+    )
+    assert article.url == (
+        "https://www.prahain.cz/zivot-v-praze/dvanact-stanku-zadny-naval-adventni"
+        "-jirak-budi-rozporuplne-reakce-29571.html"
+    )
+    assert article.tags == ["Život v Praze"]
+    assert article.published_at == datetime(
+        2026, 12, 4, 11, 11, tzinfo=ZoneInfo("Europe/Prague")
+    )
+
+
+def test_prahain_includes_main_article_but_not_sidebar(read_fixture):
+    html = read_fixture("prahain.html")
+
+    assert "Zákaz nočního prodeje alkoholu".encode() in html
+    assert [
+        article.url.rsplit("-", 1)[1] for article in prahain.parse(html, TODAY)
+    ] == ["29637.html", "29571.html", "29528.html", "29478.html"]
+
+
+def test_prahain_takes_large_images(read_fixture):
+    articles = prahain.parse(read_fixture("prahain.html"), TODAY)
+
+    assert [article.image_url for article in articles[:2]] == [
+        "https://www.prahain.cz/images/theme/20240723175704_tram_2.jpg",
+        "https://www.prahain.cz/images/theme/20261203154751_trhy-na-jiraku.jpg",
+    ]
+
+
+def test_prahain_article_published_today(read_fixture):
+    html = read_fixture("prahain.html").replace(b"12. 12. 2026", b"dnes")
+
+    assert prahain.parse(html, TODAY)[0].published_at == datetime(
+        2026, 12, 25, 18, 49, tzinfo=ZoneInfo("Europe/Prague")
+    )
+
+
+def test_prahain_unknown_date_is_an_error(read_fixture):
+    html = read_fixture("prahain.html").replace(b"12. 12. 2026", "včera".encode())
+
+    with pytest.raises(ValueError, match="včera"):
+        prahain.parse(html, TODAY)
+
+
 @pytest.mark.parametrize(
-    "source", [aktualne, drbna, mestemnakole, novatrojka, praha3, zdopravy]
+    "source",
+    [aktualne, drbna, mestemnakole, novatrojka, praha3, prahain, zdopravy],
 )
 def test_page_without_articles_is_an_error(source):
     with pytest.raises(ValueError, match="No articles"):

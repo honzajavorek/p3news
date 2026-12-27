@@ -2,7 +2,7 @@ import pytest
 from bs4 import BeautifulSoup
 
 from p3news.content import clean, extract_content, parse_author
-from p3news.sources import aktualne, drbna, mestemnakole, praha3, zdopravy
+from p3news.sources import aktualne, drbna, mestemnakole, praha3, prahain, zdopravy
 
 
 SENTENCES = (
@@ -74,6 +74,27 @@ def create_page(body: str) -> bytes:
             "strudl-zizkov.cz",
             ("preferovaný zdroj", "Nejnovější články", "Video:"),
         ),
+        (
+            "prahain-gallery",
+            prahain,
+            "Na Kostnickém náměstí v Praze 3",
+            "současné umění do pražských ulic.",
+            ("min. čtení", "foto:", "čtěte", "Jeho barva budí emoce"),
+        ),
+        (
+            "prahain-related",
+            prahain,
+            "Veřejnosti se po více než dvou letech",
+            "už více než dvacet let.",
+            ("Psali jsme", "Vypadá jako parkoviště", "Nejčtenější"),
+        ),
+        (
+            "prahain-politician",
+            prahain,
+            "POLITICI VLASTNÍMI SLOVY",
+            "komentářů nebo do zpráv!",
+            ("Publikováno v rámci",),
+        ),
     ],
 )
 def test_extract_content(read_fixture, name, source, lead, ending, junk):
@@ -110,6 +131,23 @@ def test_aktualne_advert_labels_are_dropped():
     content = extract_content(page, aktualne.DROP)
 
     assert "reklama" not in content.text
+    assert OTHER_SENTENCES in content.text
+
+
+def test_prahain_text_after_links_to_other_articles_is_kept():
+    page = (
+        '<html><body><div id="article">'
+        f"<p>{SENTENCES}</p>"
+        "<p><strong>Dále čtěte:</strong></p>"
+        '<p><a href="../a-1.html">Jiný článek</a></p>'
+        f'<p><a href="https://example.com">Dopravní podnik</a> {OTHER_SENTENCES}</p>'
+        "</div></body></html>"
+    ).encode()
+
+    content = extract_content(page, prahain.DROP)
+
+    assert "čtěte" not in content.text
+    assert "Jiný článek" not in content.text
     assert OTHER_SENTENCES in content.text
 
 
