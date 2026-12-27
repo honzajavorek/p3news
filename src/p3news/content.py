@@ -1,4 +1,5 @@
 import copy
+import re
 from collections.abc import Sequence
 from typing import NamedTuple
 
@@ -13,6 +14,11 @@ BLOCKS = ["p", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "table", "tr"]
 BLOCKS += ["blockquote"]
 
 KEPT_TAGS = frozenset(BLOCKS + ["td", "th", "strong", "b", "em", "i", "br", "a"])
+
+AUTHOR_LEAD = re.compile(
+    r"(?P<name>[\w-]+( [\w-]+)+) \([^()]+\)"
+    r"(, (koaliční|opoziční) (zastupitel|zastupitelka))?"
+)
 
 
 class Content(NamedTuple):
@@ -110,3 +116,11 @@ def get_plain_text(element: Tag) -> str:
     for line_break in element("br"):
         line_break.replace_with(" ")
     return " ".join(element.get_text().split())
+
+
+def parse_author(lead: str) -> str:
+    """Parse the name from a lead like 'Jana Valová (Strana zelených)'"""
+    match = AUTHOR_LEAD.fullmatch(lead)
+    if match is None or not all(word.istitle() for word in match["name"].split()):
+        raise ValueError(f"Unexpected author: {lead}")
+    return match["name"]

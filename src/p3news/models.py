@@ -11,6 +11,7 @@ class Article(BaseModel):
     url: str
     tags: list[str]
     published_at: datetime
+    author_in_lead: bool = False
 
 
 class EnclosedImage(BaseModel):

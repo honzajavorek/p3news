@@ -103,6 +103,32 @@ def test_build_takes_lead_from_text(build, create_article):
     assert story.lead == FIRST_PARAGRAPH
 
 
+def test_build_prefixes_titles_with_authors(build, create_article):
+    author = "Jana Valová (Strana zelených), opoziční zastupitelka"
+    article = create_article(lead=author, author_in_lead=True)
+
+    result, feed_path, articles_path = build(
+        {"up": create_source("https://up.example", [article])}
+    )
+
+    assert result.exit_code == 0, result.output
+    [entry] = feedparser.parse(feed_path.read_bytes()).entries
+    assert entry.title == "Jana Valová: Title a"
+    [story] = TypeAdapter(list[Story]).validate_json(articles_path.read_bytes())
+    assert (story.title, story.lead) == ("Jana Valová: Title a", author)
+
+
+def test_build_leaves_out_articles_with_unknown_author(build, create_article):
+    articles = [create_article("x", author_in_lead=True), create_article("a")]
+
+    result, feed_path, _ = build({"up": create_source("https://up.example", articles)})
+
+    assert result.exit_code == 1
+    assert "Failed articles: https://example.com/x" in result.output
+    [entry] = feedparser.parse(feed_path.read_bytes()).entries
+    assert entry.link == "https://example.com/a"
+
+
 @pytest.mark.parametrize("slug", ["broken", "empty"])
 def test_build_leaves_out_broken_articles(build, create_article, slug):
     # A broken image as well, so that fetching it would fail the whole source

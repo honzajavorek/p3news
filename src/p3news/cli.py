@@ -9,7 +9,7 @@ from mastodon import Mastodon
 from pydantic import TypeAdapter
 
 from p3news.bot import post_articles
-from p3news.content import Content, extract_content
+from p3news.content import Content, extract_content, parse_author
 from p3news.dates import PRAGUE
 from p3news.feed import build_feed
 from p3news.models import Article, EnclosedImage, Story
@@ -123,18 +123,23 @@ def fetch_stories(
         try:
             page = download(client, article.url).content
             content = extract_content(page, source.DROP, article.lead)
+            story = create_story(article, content, source.NAME)
         except Exception:  # one broken article mustn't stop the others
             logger.exception(f"Article {article.url} failed")
             failed.append(article.url)
         else:
-            stories.append(create_story(article, content, source.NAME))
+            stories.append(story)
         time.sleep(wait)
     return stories, failed
 
 
 def create_story(article: Article, content: Content, source_name: str) -> Story:
+    title = article.title
+    if article.author_in_lead:
+        title = f"{parse_author(content.lead)}: {title}"
     return Story(
-        **article.model_dump(exclude={"lead"}),
+        **article.model_dump(exclude={"title", "lead"}),
+        title=title,
         lead=content.lead,
         text=content.text,
         source_name=source_name,

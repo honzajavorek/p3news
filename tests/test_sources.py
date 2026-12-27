@@ -47,6 +47,16 @@ def test_praha3_article_published_today(read_fixture):
     )
 
 
+def test_praha3_opinion_pieces_have_author_in_lead(read_fixture):
+    html = read_fixture("praha3.html").replace(
+        b"/zpravy/popelari", b"/zpravy/nazory-zastupitelu/popelari"
+    )
+
+    articles = praha3.parse(html, TODAY)
+
+    assert [article.author_in_lead for article in articles] == [True] + [False] * 3
+
+
 def test_zdopravy_keeps_only_praha3_articles(read_fixture):
     articles = zdopravy.parse(read_fixture("zdopravy.xml"), TODAY)
 

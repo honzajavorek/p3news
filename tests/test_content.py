@@ -1,7 +1,7 @@
 import pytest
 from bs4 import BeautifulSoup
 
-from p3news.content import clean, extract_content
+from p3news.content import clean, extract_content, parse_author
 from p3news.sources import aktualne, drbna, mestemnakole, praha3, zdopravy
 
 
@@ -200,3 +200,36 @@ def test_structure_is_kept():
 def test_page_without_text_is_an_error():
     with pytest.raises(ValueError, match="No text"):
         extract_content(b"<html><body></body></html>", [])
+
+
+@pytest.mark.parametrize(
+    ("lead", "author"),
+    [
+        ("Pavel Traub (ANO 2011), opoziční zastupitel", "Pavel Traub"),
+        ("Jana Valová (Strana zelených), opoziční zastupitelka", "Jana Valová"),
+        (
+            "Max Špachta (TOP 09 + STAN s podporou ŽnS), koaliční zastupitel",
+            "Max Špachta",
+        ),
+        (
+            "Michal Papež (Společně pro Prahu 3 — ODS, Soukromníci)",
+            "Michal Papež",
+        ),
+    ],
+)
+def test_parse_author(lead, author):
+    assert parse_author(lead) == author
+
+
+@pytest.mark.parametrize(
+    "lead",
+    [
+        "Jana Valová",
+        "Radnice opraví chodníky (a silnice)",
+        "Jana Valová (Strana zelených), starostka",
+        "Jana Valová (Strana zelených) píše o chodnících",
+    ],
+)
+def test_unknown_format_of_author_is_an_error(lead):
+    with pytest.raises(ValueError, match="Unexpected author"):
+        parse_author(lead)
