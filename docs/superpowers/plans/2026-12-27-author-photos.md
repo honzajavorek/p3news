@@ -1,6 +1,6 @@
 # Author Photos Implementation Plan
 
-**Status:** waiting for approval
+**Status:** done
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -44,7 +44,7 @@
 - Produces: `read_photo(name: str) -> bytes | None`, reads `PHOTOS_PATH / f"{slugify(name)}.webp"`, `None` if there's no such file
 - Produces: `PHOTOS_PATH: Path`, the `photos` directory next to the module
 
-- [ ] **Step 1: Write failing tests.** A helper `create_image(size, color) -> bytes` makes a single-color lossless WebP. Colors come out of lossy WebP slightly different, so compare each channel with a tolerance of 12.
+- [x] **Step 1: Write failing tests.** A helper `create_image(size, color) -> bytes` makes a single-color lossless WebP. Colors come out of lossy WebP slightly different, so compare each channel with a tolerance of 12.
 
 ```python
 def test_portrait_is_in_bottom_right_corner():
@@ -71,10 +71,10 @@ def test_photos_are_small_squares():
     # every file in PHOTOS_PATH is a square WEBP under 20 kB; there's at least one
 ```
 
-- [ ] **Step 2: Run** `uv run pytest tests/test_portraits.py`. Expected: FAIL, no module `p3news.portraits`.
-- [ ] **Step 3: Implement.** Draw circles as masks four times larger and scale them down with `LANCZOS`, so that the edges are smooth. Paste a circle of the border color, then the photo resized to the inner circle. Save with `quality=90`.
-- [ ] **Step 4: Run** `uv run pytest` and `uv run ruff check`. Expected: PASS.
-- [ ] **Step 5: Commit** `draw photos of authors into pictures`.
+- [x] **Step 2: Run** `uv run pytest tests/test_portraits.py`. Expected: FAIL, no module `p3news.portraits`.
+- [x] **Step 3: Implement.** Draw circles as masks four times larger and scale them down with `LANCZOS`, so that the edges are smooth. Paste a circle of the border color, then the photo resized to the inner circle. Save with `quality=90`.
+- [x] **Step 4: Run** `uv run pytest` and `uv run ruff check`. Expected: PASS.
+- [x] **Step 5: Commit** `draw photos of authors into pictures`.
 
 ### Task 2: Edit pictures of opinion pieces in `build`
 
@@ -89,7 +89,7 @@ def test_photos_are_small_squares():
 - Produces: `Story.author: str | None = None`, set by `create_story()` from `parse_author()`
 - Produces: `SITE_URL = "https://honzajavorek.github.io/p3news/"` and `picture_path(story: Story) -> str` in `pages.py`; `feed.py` uses `SITE_URL` instead of its literal
 
-- [ ] **Step 1: Write failing tests.**
+- [x] **Step 1: Write failing tests.**
 
 `tests/test_pages.py`: `picture_path(story)` is `article_path(story)` with `articles/` replaced by `images/` and `.html` by `.webp`.
 
@@ -117,11 +117,11 @@ def test_build_keeps_picture_of_other_articles(...):
     # author_in_lead=False: image_url unchanged, image_path is None
 ```
 
-- [ ] **Step 2: Run** `uv run pytest tests/test_cli.py tests/test_pages.py`. Expected: the new tests FAIL.
-- [ ] **Step 3: Implement.** In the `try` of `fetch_stories()`, after `create_story()`, call a new `edit_picture(client: httpx2.Client, story: Story, site_path: Path) -> Story`. It returns the story unchanged if it has no author, no `image_url` or no photo (logged as a warning), otherwise downloads the picture, writes the edited one and returns `story.model_copy(update=...)`. `fetch_stories()` gets `site_path` as an argument. `fetch_images()` takes the size of stories with `image_path` from the disk, without a request.
-- [ ] **Step 4: Run** `uv run pytest` and `uv run ruff check`. Expected: PASS.
-- [ ] **Step 5: Try it for real:** `uv run p3news build -w 0.2`, it doesn't post anything. Expected: `site/images/` has pictures of the opinion pieces, one per author with a photo. Look at one.
-- [ ] **Step 6: Commit** `show authors in pictures of opinion pieces`.
+- [x] **Step 2: Run** `uv run pytest tests/test_cli.py tests/test_pages.py`. Expected: the new tests FAIL.
+- [x] **Step 3: Implement.** In the `try` of `fetch_stories()`, after `create_story()`, call a new `edit_picture(client: httpx2.Client, story: Story, site_path: Path) -> Story`. It returns the story unchanged if it has no author, no `image_url` or no photo (logged as a warning), otherwise downloads the picture, writes the edited one and returns `story.model_copy(update=...)`. `fetch_stories()` gets `site_path` as an argument. `fetch_images()` takes the size of stories with `image_path` from the disk, without a request.
+- [x] **Step 4: Run** `uv run pytest` and `uv run ruff check`. Expected: PASS.
+- [x] **Step 5: Try it for real:** `uv run p3news build -w 0.2`, it doesn't post anything. Expected: `site/images/` has pictures of the opinion pieces, one per author with a photo. Look at one.
+- [x] **Step 6: Commit** `show authors in pictures of opinion pieces`.
 
 ### Task 3: Upload edited pictures from the disk
 
@@ -133,7 +133,7 @@ def test_build_keeps_picture_of_other_articles(...):
 **Interfaces:**
 - Consumes: `Article.image_path` from Task 2
 
-- [ ] **Step 1: Write failing tests.** Make `MastodonServer` remember the bodies of requests to `/api/v2/media`.
+- [x] **Step 1: Write failing tests.** Make `MastodonServer` remember the bodies of requests to `/api/v2/media`.
 
 ```python
 def test_edited_picture_is_uploaded_from_disk(create_article, tmp_path):
@@ -145,10 +145,10 @@ def test_missing_edited_picture_is_an_error(create_article, tmp_path):
     # image_path doesn't exist: FileNotFoundError, nothing posted
 ```
 
-- [ ] **Step 2: Run** `uv run pytest tests/test_bot.py`. Expected: the new tests FAIL.
-- [ ] **Step 3: Implement** in `post_articles()`: with `image_path`, upload its bytes as `image/webp`. Otherwise it works as before.
-- [ ] **Step 4: Run** `uv run pytest` and `uv run ruff check`. Expected: PASS.
-- [ ] **Step 5: Commit** `post edited pictures from the disk`.
+- [x] **Step 2: Run** `uv run pytest tests/test_bot.py`. Expected: the new tests FAIL.
+- [x] **Step 3: Implement** in `post_articles()`: with `image_path`, upload its bytes as `image/webp`. Otherwise it works as before.
+- [x] **Step 4: Run** `uv run pytest` and `uv run ruff check`. Expected: PASS.
+- [x] **Step 5: Commit** `post edited pictures from the disk`.
 
 ### Task 4: Script which updates the photos
 
@@ -167,8 +167,8 @@ def test_missing_edited_picture_is_an_error(create_article, tmp_path):
 
 The API: `https://api.programydovoleb.cz/elections/fetch/176:500097` (176 are the municipal elections of 2026, 500097 is Praha 3). `list` has exactly one item. Its `$zvoleni` are the elected, its `$kandidati` all candidates, paired by `id`. A candidate has `JMENO`, `PRIJMENI` and `$data.photo`, a list with at most one item among the elected, with the URL in `value` and `status` 1.
 
-- [ ] **Step 1: Save the fixture:** the response of the API reduced to `code` and `list[0]` with `$zvoleni` and `$kandidati` of Jana Valová (elected, photo), Michal Papež (elected, no photo) and one candidate who has a photo but wasn't elected. Keep only `id`, `JMENO`, `PRIJMENI`, `MANDAT` and `$data.photo`.
-- [ ] **Step 2: Write failing tests.**
+- [x] **Step 1: Save the fixture:** the response of the API reduced to `code` and `list[0]` with `$zvoleni` and `$kandidati` of Jana Valová (elected, photo), Michal Papež (elected, no photo) and one candidate who has a photo but wasn't elected. Keep only `id`, `JMENO`, `PRIJMENI`, `MANDAT` and `$data.photo`.
+- [x] **Step 2: Write failing tests.**
 
 ```python
 def test_parse_photo_urls(read_fixture):
@@ -193,10 +193,10 @@ def test_no_face_is_an_error():
     # crop_box([], (400, 400)): ValueError, match="No face"
 ```
 
-- [ ] **Step 3: Run** `uv run pytest tests/test_photos.py`. Expected: FAIL, no module.
-- [ ] **Step 4: Implement.** The side of the crop is `round(min(1.75 * width, *size))`. Its center is `x + width / 2`, `y + 0.52 * height`. `left` and `top` are rounded and then moved so that the crop is inside the photo.
-- [ ] **Step 5: Write the script.** For each photo: convert to RGB, enlarge three times with `LANCZOS`, convert to gray, detect with `haarcascade_frontalface_default.xml` and `detectMultiScale(gray, 1.05, 8, minSize=(60, 60))`, divide the faces by three, crop the original, save as WebP with `quality=80, method=6`. Print the name and the size of the crop. Errors say whose photo failed.
-- [ ] **Step 6: Run it:** `uv run --group photos python scripts/update_photos.py`. Expected: 25 names, 29 files in `src/p3news/photos/`, the four from odspraha3.cz unchanged in `git status`. Make a contact sheet in a temporary directory and look at it: each photo shows one face, not cut off.
-- [ ] **Step 7: Update the docs.** `README.md`: how to run the script, that it overwrites but never deletes, and that `build` draws the photos into pictures. `docs/issues/opinion-pieces.md`: what remains is the party in the picture, photos of Traub, Patočková, Šobrová, Plášek, Ille and Sláma, and a sharper one of Bartko.
-- [ ] **Step 8: Run** `uv run pytest`, `uv run ruff check` and `uv run ruff format --check`. Expected: PASS.
-- [ ] **Step 9: Commit** `add photos of council members and a script to update them`.
+- [x] **Step 3: Run** `uv run pytest tests/test_photos.py`. Expected: FAIL, no module.
+- [x] **Step 4: Implement.** The side of the crop is `round(min(1.75 * width, *size))`. Its center is `x + width / 2`, `y + 0.52 * height`. `left` and `top` are rounded and then moved so that the crop is inside the photo.
+- [x] **Step 5: Write the script.** For each photo: convert to RGB, enlarge three times with `LANCZOS`, convert to gray, detect with `haarcascade_frontalface_default.xml` and `detectMultiScale(gray, 1.05, 8, minSize=(60, 60))`, divide the faces by three, crop the original, save as WebP with `quality=80, method=6`. Print the name and the size of the crop. Errors say whose photo failed.
+- [x] **Step 6: Run it:** `uv run --group photos python scripts/update_photos.py`. Expected: 25 names, 29 files in `src/p3news/photos/`, the four from odspraha3.cz unchanged in `git status`. Make a contact sheet in a temporary directory and look at it: each photo shows one face, not cut off.
+- [x] **Step 7: Update the docs.** `README.md`: how to run the script, that it overwrites but never deletes, and that `build` draws the photos into pictures. `docs/issues/opinion-pieces.md`: what remains is the party in the picture, photos of Traub, Patočková, Šobrová, Plášek, Ille and Sláma, and a sharper one of Bartko.
+- [x] **Step 8: Run** `uv run pytest`, `uv run ruff check` and `uv run ruff format --check`. Expected: PASS.
+- [x] **Step 9: Commit** `add photos of council members and a script to update them`.
