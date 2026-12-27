@@ -1,0 +1,82 @@
+{
+  "code": 200,
+  "list": [
+    {
+      "$zvoleni": [
+        {
+          "id": 1290498,
+          "JMENO": "Michal",
+          "PRIJMENI": "Papež",
+          "MANDAT": "A"
+        },
+        {
+          "id": 1292292,
+          "JMENO": "Jana",
+          "PRIJMENI": "Valová",
+          "MANDAT": "A"
+        }
+      ],
+      "$kandidati": [
+        {
+          "id": 1290498,
+          "JMENO": "Michal",
+          "PRIJMENI": "Papež",
+          "MANDAT": "A",
+          "$data": {
+            "photo": []
+          }
+        },
+        {
+          "id": 1290734,
+          "JMENO": "Karolína",
+          "PRIJMENI": "Salomonová",
+          "MANDAT": "N",
+          "$data": {
+            "photo": [
+              {
+                "id": 58616,
+                "volby": 176,
+                "csu_table": "csu_kv_rk",
+                "csu_id": 1290734,
+                "type": "photo",
+                "value": "https://static.programydovoleb.cz/2026/csu_kv_rk/0917/1290734/269188bfd3.webp",
+                "source": null,
+                "label": "[null,null,null]",
+                "updated": "2026-09-17 23:54:45",
+                "author": 2686,
+                "guest_name": null,
+                "guest_comment": null,
+                "status": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": 1292292,
+          "JMENO": "Jana",
+          "PRIJMENI": "Valová",
+          "MANDAT": "A",
+          "$data": {
+            "photo": [
+              {
+                "id": 58541,
+                "volby": 176,
+                "csu_table": "csu_kv_rk",
+                "csu_id": 1292292,
+                "type": "photo",
+                "value": "https://static.programydovoleb.cz/2026/csu_kv_rk/0917/1292292/735980e046.webp",
+                "source": "praha3.zeleni.cz",
+                "label": "[null,\"Petr Z. Vrabec\",null]",
+                "updated": "2026-09-17 22:44:23",
+                "author": 2686,
+                "guest_name": null,
+                "guest_comment": null,
+                "status": 1
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
