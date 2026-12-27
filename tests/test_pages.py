@@ -1,5 +1,6 @@
 import re
 from datetime import datetime
+from pathlib import Path
 
 from bs4 import BeautifulSoup
 
@@ -29,9 +30,10 @@ def test_article_path_of_long_title(create_story):
 
 def test_picture_path(create_story):
     story = create_story(title="Požár na Žižkově")
-    slug = article_path(story).removeprefix("articles/").removesuffix(".html")
+    path = picture_path(story)
 
-    assert picture_path(story) == f"images/{slug}.webp"
+    assert re.fullmatch(r"images/pozar-na-zizkove-[0-9a-f]{8}\.webp", path)
+    assert Path(path).stem == Path(article_path(story)).stem
 
 
 def test_index_lists_newest_first(create_story):

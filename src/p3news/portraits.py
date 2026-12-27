@@ -7,6 +7,7 @@ from slugify import slugify
 
 PHOTOS_PATH = Path(__file__).parent / "photos"
 
+MEDIA_TYPE = "image/webp"
 BORDER_COLOR = "#A4E7CD"
 # sizes for a picture whose shorter side is BASE_SIZE px, scaled otherwise
 BASE_SIZE = 337

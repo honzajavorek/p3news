@@ -20,7 +20,7 @@ from p3news.pages import (
     render_article,
     render_index,
 )
-from p3news.portraits import add_portrait, read_photo
+from p3news.portraits import MEDIA_TYPE, add_portrait, read_photo
 from p3news.sources import SOURCES, Source
 from p3news.web import HEADERS, create_client, download, fetch_image_info
 
@@ -137,7 +137,7 @@ def fetch_stories(
             page = download(client, article.url).content
             content = extract_content(page, source.DROP, article.lead)
             story = create_story(article, content, source.NAME)
-            story = edit_picture(client, story, site_path)
+            story = edit_picture(client, story, site_path, wait)
         except Exception:  # one broken article mustn't stop the others
             logger.exception(f"Article {article.url} failed")
             failed.append(article.url)
@@ -163,7 +163,9 @@ def create_story(article: Article, content: Content, source_name: str) -> Story:
     )
 
 
-def edit_picture(client: httpx2.Client, story: Story, site_path: Path) -> Story:
+def edit_picture(
+    client: httpx2.Client, story: Story, site_path: Path, wait: float
+) -> Story:
     """Put a photo of the author into the picture of a story, if there is one"""
     if story.author is None or story.image_url is None:
         return story
@@ -171,7 +173,9 @@ def edit_picture(client: httpx2.Client, story: Story, site_path: Path) -> Story:
     if photo is None:
         logger.warning(f"No photo of {story.author}")
         return story
-    picture = add_portrait(download(client, story.image_url).content, photo)
+    original = download(client, story.image_url).content
+    time.sleep(wait)
+    picture = add_portrait(original, photo)
     relative_path = picture_path(story)
     path = site_path / relative_path
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -197,7 +201,7 @@ def fetch_images(
     for article in articles:
         if article.image_path:
             images[article.image_url] = EnclosedImage(
-                media_type="image/webp", size=article.image_path.stat().st_size
+                media_type=MEDIA_TYPE, size=article.image_path.stat().st_size
             )
         elif article.image_url:
             images[article.image_url] = fetch_image_info(client, article.image_url)

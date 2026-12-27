@@ -24,17 +24,21 @@ def czech_date(value: datetime) -> str:
 ENV.filters["czech_date"] = czech_date
 
 
-def article_path(story: Story) -> str:
-    """Return the path of the article page relative to the site root"""
+def article_slug(story: Story) -> str:
+    """Return the file name of an article, without an extension"""
     slug = slugify(story.title, max_length=80)
     digest = hashlib.sha256(story.url.encode()).hexdigest()[:8]
-    return f"articles/{slug}-{digest}.html"
+    return f"{slug}-{digest}"
+
+
+def article_path(story: Story) -> str:
+    """Return the path of the article page relative to the site root"""
+    return f"articles/{article_slug(story)}.html"
 
 
 def picture_path(story: Story) -> str:
     """Return the path of the edited picture relative to the site root"""
-    name = article_path(story).removeprefix("articles/").removesuffix(".html")
-    return f"images/{name}.webp"
+    return f"images/{article_slug(story)}.webp"
 
 
 def render_index(stories: list[Story]) -> str:

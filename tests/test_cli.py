@@ -8,7 +8,7 @@ import feedparser
 import httpx2
 import pytest
 from click.testing import CliRunner
-from PIL import Image
+from PIL import Image, ImageColor
 from pydantic import TypeAdapter
 
 from p3news import cli
@@ -238,7 +238,9 @@ def test_build_adds_photo_of_author(build, create_article):
     [path] = (feed_path.parent / "images").iterdir()
     with Image.open(path) as image:
         assert (image.format, image.size) == ("WEBP", (600, 337))
-    assert path.read_bytes() != PICTURE
+        border_color = image.convert("RGB").getpixel((429, 239))
+    mint = ImageColor.getrgb("#A4E7CD")
+    assert border_color == pytest.approx(mint, abs=12)
     [story] = TypeAdapter(list[Story]).validate_json(articles_path.read_bytes())
     assert story.author == "Michal Papež"
     assert story.image_path == path
