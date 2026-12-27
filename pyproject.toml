@@ -33,7 +33,7 @@ dev = [
     "ruff",
 ]
 photos = [
-    "opencv-python-headless>=4.14,<5",
+    "opencv-python-headless>=4.14,<6",
 ]
 
 [tool.pytest.ini_options]
@@ -48,5 +48,5 @@ combine-as-imports = true
 lines-after-imports = 2
 
 [build-system]
-requires = ["uv_build>=0.11.6,<0.14.0"]
+requires = ["uv_build>=0.11.6,<0.15.0"]
 build-backend = "uv_build"
