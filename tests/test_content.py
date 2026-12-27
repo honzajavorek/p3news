@@ -158,6 +158,10 @@ def clean_html(html: str) -> str:
             '<p><a href="https://example.com">a</a></p>',
         ),
         ("<p>a</p><p> <br/></p><h2></h2><ul><li> </li></ul>", "<p>a</p>"),
+        ("<p>a<!-- <script>alert(1)</script> --></p>", "<p>a</p>"),
+        ("<p>a<?php <script>alert(1)</script> ?></p>", "<p>aalert(1) ?&gt;</p>"),
+        ("<p>a<![CDATA[<script>alert(1)</script>]]></p>", "<p>a</p>"),
+        ("<p>a<!DOCTYPE html></p>", "<p>a</p>"),
         (
             (
                 "<table><tr><th></th><th>a</th></tr><tr><td></td><td>b</td></tr>"

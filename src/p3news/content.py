@@ -4,6 +4,7 @@ from typing import NamedTuple
 
 import trafilatura
 from bs4 import BeautifulSoup, NavigableString, Tag
+from bs4.element import PreformattedString
 from lxml.html import HtmlElement
 
 
@@ -83,6 +84,9 @@ def clean(elements: list[Tag]) -> BeautifulSoup:
 
     for tag in text(["script", "style"]):
         tag.decompose()
+    # Comments, CDATA and the like are written out unescaped
+    for node in text.find_all(string=lambda s: isinstance(s, PreformattedString)):
+        node.extract()
     for tag in text.find_all(True):
         href = tag.get("href", "")
         if tag.name == "a" and href.startswith(("http://", "https://")):
