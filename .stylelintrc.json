@@ -15,6 +15,9 @@
       "/color$/": ["/^var\\(--/", "inherit", "currentcolor"],
       "display": ["block"]
     },
+    "declaration-property-value-disallowed-list": {
+      "/^(?!--)/": ["/#[0-9a-f]{3}/i"]
+    },
     "font-weight-notation": "named-where-possible",
     "function-allowed-list": ["var", "grayscale"],
     "max-nesting-depth": 1,
