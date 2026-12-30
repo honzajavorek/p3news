@@ -80,10 +80,6 @@ def test_fetches_current_news_in_prague_time():
         [
             post(publishAt="2026-11-30 23:59:59"),
             post(2, publishAt="2026-11-29 23:59:59"),
-            post(3, type="event"),
-            post(4, account={"data": {"id": 42}}),
-            post(5, shareUrl="https://example.com/timeline/5"),
-            post(6, shareUrl=f"{BOARD}/timeline/1"),
         ]
     )
 
@@ -91,6 +87,25 @@ def test_fetches_current_news_in_prague_time():
     assert article.title == "Nová zastávka"
     assert article.published_at == datetime(2026, 11, 30, 23, 59, 59, tzinfo=PRAGUE)
     assert article.image_url is None
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"type": "event"},
+        {"account": {"data": {"id": 42}}},
+        {"shareUrl": "https://example.com/timeline/1"},
+        {"shareUrl": f"{BOARD}/timeline/2"},
+        {"id": "1"},
+        {"image": None},
+        {"image": {"data": {}}},
+        {"image": {"data": {"path": ""}}},
+        {"image": {"data": {"path": "javascript:run()"}}},
+    ],
+)
+def test_unexpected_post_fails_the_source(changes):
+    with pytest.raises(ValueError):
+        fetch([post(**changes)])
 
 
 def build(tmp_path, monkeypatch, posts, status=200):
@@ -136,19 +151,33 @@ def test_build_uses_inline_text_and_picture(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize(
     "greeting",
-    ["Milí sousedé, ", "Vážení sousedé,<br>", "<strong>Vážení sousedé,</strong> "],
+    [
+        "Milí sousedé, ",
+        "Vážení sousedé,<br>",
+        "<strong>Vážení sousedé,</strong> ",
+        "Vážení <strong>sousedé,</strong> ",
+    ],
 )
 def test_keeps_link_in_first_paragraph(tmp_path, monkeypatch, greeting):
-    html = f'<p>{greeting}otevíráme <a href="https://example.com/">školu</a>.</p>'
+    html = f'<p>{greeting}<a href="https://example.com/">otevíráme</a> školu DPP.</p>'
     result, feed, queue = build(tmp_path, monkeypatch, [post(descriptionHtml=html)])
 
     assert result.exit_code == 0, result.output
     [story] = cli.STORIES.validate_json(queue.read_bytes())
-    assert story.lead == "otevíráme školu."
+    assert story.lead == "Otevíráme školu DPP."
     page = BeautifulSoup((feed.parent / article_path(story)).read_text(), "html.parser")
-    assert page.find("a", href="https://example.com/").text == "školu"
+    assert page.find("a", href="https://example.com/").text == "Otevíráme"
     assert page.get_text().count(story.lead) == 1
     assert "sousedé" not in page.get_text()
+
+
+def test_capitalizes_after_separate_greeting(tmp_path, monkeypatch):
+    html = "<p>Vážení sousedé,</p><p>žádáme vás o pomoc s DPP.</p>"
+    result, feed, _ = build(tmp_path, monkeypatch, [post(descriptionHtml=html)])
+
+    assert result.exit_code == 0, result.output
+    [entry] = feedparser.parse(feed.read_bytes()).entries
+    assert entry.summary == "Žádáme vás o pomoc s DPP."
 
 
 def test_broken_body_only_loses_one_article(tmp_path, monkeypatch):
