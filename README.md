@@ -27,7 +27,11 @@ The website must always be:
 
 The design of the website is a single handwritten file, `src/p3news/static/style.css`, which `build` copies to `site/`. It's one column for phones, larger screens only get margins.
 
-Each source is a module in `src/p3news/sources/` with a `NAME`, `URLS` to download, `MAX_AGE` of articles to publish (or `None`), `DROP` with XPaths of elements to leave out of texts of articles, and a `parse()` function, registered in `SOURCES` under a unique slug. Pages of its articles are at `a/<slug>/` on the website. `parse()` sets `lead` only if the text of the article doesn't start with it, otherwise the first paragraph becomes the lead. It sets `author_in_lead` for opinion pieces whose lead only introduces the author, their titles then get published as "Name Surname: Title". Set `MAX_AGE` if the source lists articles going years back, otherwise the bot would post them all, from the oldest.
+Each source is a module in `src/p3news/sources/` with a `NAME` and `MAX_AGE` of articles to publish (or `None`), registered in `SOURCES` under a unique slug. Pages of its articles are at `a/<slug>/` on the website. Set `MAX_AGE` if the source lists articles going years back, otherwise the bot would post them all, from the oldest.
+
+Sources with separate article pages provide `URLS` to download, `DROP` with XPaths of elements to leave out of texts of articles, and a `parse()` function. `parse()` sets `lead` only if the text of the article doesn't start with it, otherwise the first paragraph becomes the lead. It sets `author_in_lead` for opinion pieces whose lead only introduces the author, their titles then get published as "Name Surname: Title".
+
+The [Praha 3 noticeboard on Munipolis](https://praha3.munipolis.cz/) supplies the full text of each article in its timeline. `fetch()` gets a fresh guest token and requests the latest 50 active news posts. The build keeps the last 30 days, using publication times in Prague. `extract()` cleans the HTML and takes the first paragraph after the greeting as the lead. Links in the lead stay clickable on the article page.
 
 Praha 3 opinion bylines can include a role after the party in parentheses. The parser accepts coalition and opposition representatives, `radní`, `starosta`, `starostka`, `místostarosta` and `místostarostka`. It also accepts the specific titles used for culture, education, urban development and sport, and social affairs and health. An unfamiliar byline causes the build to report the article as failed.
 

@@ -8,8 +8,6 @@ from bs4 import BeautifulSoup, NavigableString, Tag
 from bs4.element import PreformattedString
 from lxml.html import HtmlElement
 
-from p3news.sources.html import get_text
-
 
 # Table cells aren't here, dropping an empty one would shift the columns
 BLOCKS = ["p", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "table", "tr"]
@@ -32,6 +30,7 @@ AUTHOR_LEAD = re.compile(
 class Content(NamedTuple):
     lead: str
     text: str
+    lead_html: str | None = None
 
 
 def extract_content(
@@ -117,6 +116,10 @@ def clean(elements: list[Tag]) -> BeautifulSoup:
     if not text.get_text(strip=True):
         raise ValueError("No text on the page")
     return text
+
+
+def get_text(element: Tag) -> str:
+    return " ".join(element.get_text().split())
 
 
 def get_plain_text(element: Tag) -> str:

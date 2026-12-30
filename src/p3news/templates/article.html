@@ -10,7 +10,7 @@
 {% if story.picture_size %}
 <img src="{{ picture_url }}" width="{{ story.picture_size[0] }}" height="{{ story.picture_size[1] }}" alt="">
 {% endif %}
-<p class="lead">{{ story.lead }}</p>
+<p class="lead">{% if story.lead_html %}{{ story.lead_html|safe }}{% else %}{{ story.lead }}{% endif %}</p>
 {{ story.text|safe }}
 <p><a href="{{ story.url }}">Zdroj: {{ story.source_name }}</a></p>
 </article>

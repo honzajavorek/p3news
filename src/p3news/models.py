@@ -2,7 +2,7 @@ from datetime import datetime
 from operator import attrgetter
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Article(BaseModel):
@@ -14,6 +14,7 @@ class Article(BaseModel):
     tags: list[str]
     published_at: datetime
     author_in_lead: bool = False
+    html: str | None = Field(default=None, exclude=True)
 
 
 class EnclosedImage(BaseModel):
@@ -23,6 +24,7 @@ class EnclosedImage(BaseModel):
 
 class Story(Article):
     lead: str
+    lead_html: str | None = Field(default=None, exclude=True)
     text: str
     source_name: str
     source_slug: str

@@ -26,7 +26,7 @@ from p3news.pages import (
 )
 from p3news.pictures import optimize_picture
 from p3news.portraits import MEDIA_TYPE, draw_portrait, read_photo
-from p3news.sources import SOURCES, Source
+from p3news.sources import SOURCES, InlineSource, Source
 from p3news.web import HEADERS, create_client, download
 
 
@@ -108,12 +108,16 @@ def build(feed_path: Path, articles_path: Path, wait: float):
 
 
 def fetch_articles(
-    client: httpx2.Client, source: Source, today: date, wait: float
+    client: httpx2.Client, source: Source | InlineSource, today: date, wait: float
 ) -> list[Article]:
-    articles = []
-    for url in source.URLS:
-        articles.extend(source.parse(download(client, url).content, today))
+    if isinstance(source, InlineSource):
+        articles = source.fetch(client)
         time.sleep(wait)
+    else:
+        articles = []
+        for url in source.URLS:
+            articles.extend(source.parse(download(client, url).content, today))
+            time.sleep(wait)
     if source.MAX_AGE is not None:
         articles = keep_recent(articles, today, source.MAX_AGE)
     return articles
@@ -132,7 +136,7 @@ def keep_recent(
 def fetch_stories(
     client: httpx2.Client,
     source_slug: str,
-    source: Source,
+    source: Source | InlineSource,
     articles: list[Article],
     site_path: Path,
     wait: float,
@@ -142,8 +146,11 @@ def fetch_stories(
     failed = []
     for article in articles:
         try:
-            page = download(client, article.url).content
-            content = extract_content(page, source.DROP, article.lead)
+            if isinstance(source, InlineSource):
+                content = source.extract(article)
+            else:
+                page = download(client, article.url).content
+                content = extract_content(page, source.DROP, article.lead)
             story = create_story(article, content, source.NAME, source_slug)
             story = save_portrait(story, site_path)
             story = save_page_picture(client, story, site_path, wait)
@@ -152,7 +159,8 @@ def fetch_stories(
             failed.append(article.url)
         else:
             stories.append(story)
-        time.sleep(wait)
+        if not isinstance(source, InlineSource):
+            time.sleep(wait)
     return stories, failed
 
 
@@ -168,6 +176,7 @@ def create_story(
         **article.model_dump(exclude={"title", "lead"}),
         title=title,
         lead=content.lead,
+        lead_html=content.lead_html,
         text=content.text,
         source_name=source_name,
         source_slug=source_slug,
