@@ -29,6 +29,8 @@ The design of the website is a single handwritten file, `src/p3news/static/style
 
 Each source is a module in `src/p3news/sources/` with a `NAME`, `URLS` to download, `MAX_AGE` of articles to publish (or `None`), `DROP` with XPaths of elements to leave out of texts of articles, and a `parse()` function, registered in `SOURCES` under a unique slug. Pages of its articles are at `a/<slug>/` on the website. `parse()` sets `lead` only if the text of the article doesn't start with it, otherwise the first paragraph becomes the lead. It sets `author_in_lead` for opinion pieces whose lead only introduces the author, their titles then get published as "Name Surname: Title". Set `MAX_AGE` if the source lists articles going years back, otherwise the bot would post them all, from the oldest.
 
+Praha 3 opinion bylines can include a role after the party in parentheses. The parser accepts coalition and opposition representatives, `radní`, `starosta`, `starostka`, `místostarosta` and `místostarostka`. It also accepts the specific titles used for culture, education, urban development and sport, and social affairs and health. An unfamiliar byline causes the build to report the article as failed.
+
 Calendars of events are modules in `src/p3news/calendars/`, registered in `CALENDARS`. Their events which start today or in the next 30 days are only on the website, not in the feed or on Mastodon. Institutions with their own calendar are listed in its `VENUES` the way Praha 3 calls them, and their events in the calendar of Praha 3 are ignored. Events which a calendar lists twice are there just once.
 
 GitHub Actions run both commands daily. A push to `main` only rebuilds the feed and the website.

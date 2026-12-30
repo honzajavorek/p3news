@@ -243,6 +243,21 @@ def test_page_without_text_is_an_error():
 @pytest.mark.parametrize(
     ("lead", "author"),
     [
+        ("Karel Vejvoda (TOP 09 + STAN s podporou ŽnS), radní", "Karel Vejvoda"),
+        ("Michal Vronský (TOP 09 a STAN s podporou ŽnS), starosta", "Michal Vronský"),
+        ("Vladislava Hujová (TOP 09), starostka", "Vladislava Hujová"),
+        ("Filip Málek (Praha 3 sobě), místostarosta", "Filip Málek"),
+        ("Nikol Kroužek (Piráti), místostarostka", "Nikol Kroužek"),
+        ("Pavel Křeček (TOP 09+STAN. s pod. ŽnS), radní pro kulturu", "Pavel Křeček"),
+        ("Filip Málek (Praha 3 sobě), místostarosta pro školství", "Filip Málek"),
+        (
+            "Pavel Dobeš (TOP 09 + STAN s podporou ŽnS), místostarosta pro územní rozvoj a sport",
+            "Pavel Dobeš",
+        ),
+        (
+            "Nikol Kroužek (Piráti), místostarostka pro sociální záležitosti a zdravotnictví",
+            "Nikol Kroužek",
+        ),
         ("Pavel Traub (ANO 2011), opoziční zastupitel", "Pavel Traub"),
         ("Jana Valová (Strana zelených), opoziční zastupitelka", "Jana Valová"),
         (
@@ -264,7 +279,9 @@ def test_parse_author(lead, author):
     [
         "Jana Valová",
         "Radnice opraví chodníky (a silnice)",
-        "Jana Valová (Strana zelených), starostka",
+        "Jana Valová (Strana zelených), předsedkyně",
+        "Pavel Křeček (TOP 09 a STAN), radní pro dopravu",
+        "Nikol Kroužek (Piráti), místostarostka pro školství",
         "Jana Valová (Strana zelených) píše o chodnících",
     ],
 )

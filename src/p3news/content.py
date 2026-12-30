@@ -19,7 +19,13 @@ KEPT_TAGS = frozenset(BLOCKS + ["td", "th", "strong", "b", "em", "i", "br", "a"]
 
 AUTHOR_LEAD = re.compile(
     r"(?P<name>[\w-]+( [\w-]+)+) \([^()]+\)"
-    r"(, (koaliční|opoziční) (zastupitel|zastupitelka))?"
+    r"(?:, (?:"
+    r"(?:koaliční|opoziční) zastupitel(?:ka)?"
+    r"|starosta|starostka"
+    r"|radní(?: pro kulturu)?"
+    r"|místostarosta(?: pro školství| pro územní rozvoj a sport)?"
+    r"|místostarostka(?: pro sociální záležitosti a zdravotnictví)?"
+    r"))?"
 )
 
 
