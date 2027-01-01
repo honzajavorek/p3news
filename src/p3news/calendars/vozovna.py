@@ -20,4 +20,4 @@ def get_urls(first_day: date, last_day: date) -> list[str]:
 
 
 def parse(item: Tag, today: date) -> Event:
-    return parse_event(item, NAME)
+    return parse_event(item, NAME, today)

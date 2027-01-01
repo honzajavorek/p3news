@@ -294,7 +294,40 @@ def test_vozovna(parse):
     ],
 )
 def test_kultura3_dates(text, expected):
-    assert kultura3.parse_date_time(text) == expected
+    assert kultura3.parse_date_time(text, TODAY) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "today", "expected"),
+    [
+        ("středa 6. 1. v 16 h", date(2027, 1, 1), (date(2027, 1, 6), time(16))),
+        ("středa 13. 1. v 10.30", date(2027, 1, 1), (date(2027, 1, 13), time(10, 30))),
+        ("pátek 12. 2. ve 20 h", date(2027, 1, 1), (date(2027, 2, 12), time(20))),
+        ("čtvrtek 31. 12. v 18 h", date(2026, 12, 27), (date(2026, 12, 31), time(18))),
+    ],
+)
+def test_kultura3_dates_without_year_are_this_year(text, today, expected):
+    day, starts_at = expected
+
+    assert kultura3.parse_date_time(text, today) == (day, day, starts_at)
+
+
+def test_kultura3_date_without_year_in_another_year_is_an_error():
+    with pytest.raises(ValueError, match="Day of the week"):
+        kultura3.parse_date_time("středa 6. 1. v 16 h", TODAY)
+
+
+@pytest.mark.parametrize("calendar", [atrium, vozovna])
+def test_kultura3_calendars_know_current_year(read_fixture, calendar):
+    name = calendar.__name__.rsplit(".", 1)[1]
+    html = read_fixture(f"calendars/{name}.html").decode()
+    html = html.replace("6.\xa01.\xa027 v", "6.\xa01. v")
+    assert "středa 6.\xa01. v" in html
+    items = calendar.select(html.encode())
+
+    events = [calendar.parse(item, date(2027, 1, 1)) for item in items]
+
+    assert date(2027, 1, 6) in {event.starts_on for event in events if event.starts_at}
 
 
 @pytest.mark.parametrize(
@@ -309,7 +342,7 @@ def test_kultura3_dates(text, expected):
 )
 def test_kultura3_unknown_dates_are_an_error(text):
     with pytest.raises(ValueError, match=text):
-        kultura3.parse_date_time(text)
+        kultura3.parse_date_time(text, TODAY)
 
 
 @pytest.mark.parametrize("calendar", CALENDARS.values())
