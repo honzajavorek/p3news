@@ -4,6 +4,7 @@ import httpx2
 import pytest
 import requests
 from mastodon import Mastodon
+from mastodon.errors import MastodonAPIError, MastodonServerError, MastodonVersionError
 from requests.adapters import BaseAdapter
 
 from p3news.bot import choose_articles, extract_links, format_status, post_articles
@@ -26,10 +27,17 @@ class MastodonServer(BaseAdapter):
         self.posted_media_ids: list[list[str]] = []
         self.uploads = 0
         self.upload_bodies: list[bytes] = []
+        self.failures: dict[tuple[str, str], list[int | None]] = {}
+        self.idempotent: dict[str, dict] = {}
 
     def send(self, request, **kwargs):
         url = httpx2.URL(request.url)
         headers = {"Content-Type": "application/json"}
+        # A failure is a status code, or None for a response lost on the way
+        failures = self.failures.get((request.method, url.path), [])
+        failure = failures.pop(0) if failures else 200
+        if failure is not None and failure != 200:
+            return self.respond(request, failure, {"error": "Failed"}, headers)
         match request.method, url.path:
             case "GET", "/api/v1/instance/":
                 data = {"version": "4.5.0"}
@@ -46,18 +54,26 @@ class MastodonServer(BaseAdapter):
                     next_url = url.copy_set_param("max_id", data[-1]["id"])
                     headers["Link"] = f'<{next_url}>; rel="next"'
             case "POST", "/api/v1/statuses":
-                params = httpx2.QueryParams(request.body)
-                self.posted.append(params["status"])
-                self.posted_media_ids.append(params.get_list("media_ids[]"))
-                data = {"id": "2000", "content": ""}
+                key = request.headers["Idempotency-Key"]
+                if key not in self.idempotent:
+                    params = httpx2.QueryParams(request.body)
+                    self.posted.append(params["status"])
+                    self.posted_media_ids.append(params.get_list("media_ids[]"))
+                    self.idempotent[key] = {"id": "2000", "content": ""}
+                data = self.idempotent[key]
             case "POST", "/api/v2/media":
                 self.uploads += 1
                 self.upload_bodies.append(request.body)
                 data = {"id": "3000", "url": f"{SERVER_URL}/media"}
             case _:
                 raise AssertionError(f"Unexpected request: {request.method} {url}")
+        if failure is None:
+            raise requests.ConnectionError("Response lost")
+        return self.respond(request, 200, data, headers)
+
+    def respond(self, request, status_code, data, headers):
         response = requests.Response()
-        response.status_code = 200
+        response.status_code = status_code
         response.request = request
         response.url = request.url
         response.headers.update(headers)
@@ -122,6 +138,95 @@ def test_image_is_attached_unless_svg(create_article, content_type, uploads):
     post_articles(connect(server), web(content_type), [article], limit=1)
 
     assert (len(server.posted), server.uploads) == (1, uploads)
+
+
+@pytest.mark.parametrize("failure", [503, None])
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        ("GET", "/api/v1/instance/"),
+        ("GET", "/api/v2/instance/"),
+        ("GET", "/api/v1/accounts/verify_credentials"),
+        ("GET", "/api/v1/accounts/1/statuses"),
+        ("POST", "/api/v2/media"),
+        ("POST", "/api/v1/statuses"),
+    ],
+)
+def test_failed_request_is_retried(create_article, endpoint, failure):
+    server = MastodonServer([])
+    server.failures[endpoint] = [failure]
+    article = create_article(image_url="https://example.com/a.webp")
+
+    post_articles(connect(server), web(), [article], limit=1)
+
+    assert server.failures[endpoint] == []
+    assert len(server.posted) == 1
+    assert all(b"image" in body for body in server.upload_bodies)
+
+
+@pytest.mark.parametrize("failure", [503, None])
+def test_failed_upload_of_edited_picture_is_retried(create_article, tmp_path, failure):
+    path = tmp_path / "a.webp"
+    path.write_bytes(b"edited")
+    server = MastodonServer([])
+    server.failures["POST", "/api/v2/media"] = [failure]
+    article = create_article(image_url="https://example.com/a.webp", image_path=path)
+
+    post_articles(connect(server), failing_web(), [article], limit=1)
+
+    assert server.failures["POST", "/api/v2/media"] == []
+    assert b"edited" in server.upload_bodies[-1]
+    assert server.posted_media_ids == [["3000"]]
+
+
+def test_failed_next_page_of_statuses_is_retried(create_article):
+    article = create_article("old")
+    server = MastodonServer(
+        [f"https://example.com/{i}" for i in range(90)] + [article.url]
+    )
+    server.failures["GET", "/api/v1/accounts/1/statuses"] = [200, 503]
+
+    post_articles(connect(server), web(), [article], limit=1)
+
+    assert server.posted == []
+
+
+def test_different_articles_are_not_taken_for_retries(create_article):
+    server = MastodonServer([])
+
+    articles = [create_article("a"), create_article("b")]
+    post_articles(connect(server), web(), articles, limit=2)
+
+    assert len(server.posted) == 2
+
+
+@pytest.mark.parametrize(
+    ("status_code", "error", "attempts"),
+    [(503, MastodonServerError, 3), (422, MastodonAPIError, 1)],
+)
+def test_persistent_or_client_error_fails(create_article, status_code, error, attempts):
+    endpoint = ("POST", "/api/v1/statuses")
+    server = MastodonServer([])
+    server.failures[endpoint] = [status_code] * 5
+
+    with pytest.raises(error):
+        post_articles(connect(server), web(), [create_article()], limit=1)
+
+    assert len(server.failures[endpoint]) == 5 - attempts
+    assert server.posted == []
+
+
+@pytest.mark.parametrize("path", ["/api/v1/instance/", "/api/v2/instance/"])
+def test_unknown_version_of_mastodon_is_an_error(create_article, path):
+    server = MastodonServer([])
+    server.failures["GET", path] = [503] * 5
+    article = create_article(image_url="https://example.com/a.webp")
+
+    with pytest.raises(MastodonVersionError):
+        post_articles(connect(server), web(), [article], limit=1)
+
+    assert len(server.failures["GET", path]) == 2
+    assert (server.posted, server.uploads) == ([], 0)
 
 
 def test_edited_picture_is_uploaded_from_disk(create_article, tmp_path):

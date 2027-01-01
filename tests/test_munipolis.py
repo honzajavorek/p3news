@@ -108,6 +108,28 @@ def test_unexpected_post_fails_the_source(changes):
         fetch([post(**changes)])
 
 
+@pytest.mark.parametrize("failing_path", ["/mr-api-token", "/api/timeline"])
+def test_refused_request_is_retried_with_fresh_token(failing_path):
+    requests = []
+
+    def handler(request):
+        path = request.url.path
+        requests.append((path, request.headers.get("Authorization")))
+        if path == failing_path and [p for p, _ in requests].count(path) == 1:
+            return httpx2.Response(403)
+        if path == "/mr-api-token":
+            return httpx2.Response(200, json={"token": f"token-{len(requests)}"})
+        return httpx2.Response(200, json={"data": [post()]})
+
+    with create_client(httpx2.MockTransport(handler)) as client:
+        [article] = cli.fetch_articles(client, cli.SOURCES["munipolis"], TODAY, 0)
+
+    assert article.url == f"{BOARD}/timeline/1"
+    *_, (token_path, _), (timeline_path, authorization) = requests
+    assert (token_path, timeline_path) == ("/mr-api-token", "/api/timeline")
+    assert authorization == f"Bearer token-{len(requests) - 1}"
+
+
 def build(tmp_path, monkeypatch, posts, status=200):
     monkeypatch.setattr(cli, "create_client", lambda: client_for(posts, status))
     monkeypatch.setattr(cli, "SOURCES", {"munipolis": cli.SOURCES["munipolis"]})
@@ -197,5 +219,7 @@ def test_failed_timeline_is_reported_without_token(tmp_path, monkeypatch, caplog
 
     assert result.exit_code == 1
     assert "Failed sources: munipolis" in result.output
+    assert "Retrying in" in caplog.text
+    assert "403 Forbidden" in caplog.text
     assert "guest-token" not in caplog.text
     assert not feed.exists()

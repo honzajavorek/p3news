@@ -7,6 +7,7 @@ from bs4 import BeautifulSoup, Tag
 from p3news.content import Content, clean, get_plain_text
 from p3news.dates import PRAGUE
 from p3news.models import Article
+from p3news.web import retry_web
 
 
 NAME = "Praha 3 na Munipolisu"
@@ -18,6 +19,12 @@ LETTER = re.compile(r"[^\W\d_]")
 
 
 def fetch(client: httpx2.Client) -> list[Article]:
+    return parse(download_posts(client))
+
+
+@retry_web
+def download_posts(client: httpx2.Client) -> list[dict]:
+    """Download the latest posts, each attempt with a fresh guest token"""
     headers = {"Accept": "application/json"}
     guest = client.get(f"{BOARD}/mr-api-token", headers=headers)
     token = guest.raise_for_status().json()["token"]
@@ -39,7 +46,7 @@ def fetch(client: httpx2.Client) -> list[Article]:
         },
         follow_redirects=False,
     )
-    return parse(response.raise_for_status().json()["data"])
+    return response.raise_for_status().json()["data"]
 
 
 def parse(posts: list[dict]) -> list[Article]:

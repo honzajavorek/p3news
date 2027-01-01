@@ -38,3 +38,5 @@ Praha 3 opinion bylines can include a role after the party in parentheses. The p
 Calendars of events are modules in `src/p3news/calendars/`, registered in `CALENDARS`. Their events which start today or in the next 30 days are only on the website, not in the feed or on Mastodon. Institutions with their own calendar are listed in its `VENUES` the way Praha 3 calls them, and their events in the calendar of Praha 3 are ignored. Events which a calendar lists twice are there just once.
 
 GitHub Actions run both commands daily. A push to `main` only rebuilds the feed and the website.
+
+Failed requests to websites and failed network connections or server errors of Mastodon are retried up to three times, with growing waits. All requests share the policy in `src/p3news/web.py`. Posts have an idempotency key, so a retry never publishes an article twice.
