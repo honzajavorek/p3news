@@ -127,7 +127,7 @@ def test_refused_request_is_retried_with_fresh_token(failing_path):
         return httpx2.Response(200, json={"data": [post()]})
 
     with create_client(httpx2.MockTransport(handler)) as client:
-        [article] = cli.fetch_articles(client, cli.SOURCES["munipolis"], TODAY, 0)
+        [article] = cli.fetch_articles(client, munipolis, TODAY, 0)
 
     assert article.url == f"{BOARD}/timeline/1"
     *_, (token_path, _), (timeline_path, authorization) = requests
