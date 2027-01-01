@@ -3,8 +3,9 @@ import time
 import httpx2
 import pytest
 import stamina
+from stamina.instrumentation import RetryDetails
 
-from p3news.web import create_client, download
+from p3news.web import create_client, download, log_retry
 
 
 def test_download_retries_server_errors():
@@ -43,3 +44,23 @@ def test_slow_requests_are_retried(monkeypatch):
 
     assert len(requests) == 4
     assert now > 4 * 60
+
+
+@pytest.mark.parametrize("is_wrapped", [True, False])
+def test_log_retry_shows_original_cause(caplog, is_wrapped):
+    error = OSError("Connection reset")
+    if is_wrapped:
+        error, error.__cause__ = RuntimeError("Wrapper"), error
+    details = RetryDetails(
+        name="download",
+        args=(),
+        kwargs={},
+        retry_num=1,
+        wait_for=1.25,
+        waited_so_far=0,
+        caused_by=error,
+    )
+
+    log_retry(details)
+
+    assert caplog.messages == ["Retrying in 1.2 s: OSError('Connection reset')"]

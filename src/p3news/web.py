@@ -24,7 +24,8 @@ retry_web = stamina.retry(on=httpx2.HTTPError, **RETRIES)
 
 
 def log_retry(details: RetryDetails) -> None:
-    logger.warning(f"Retrying in {details.wait_for:.1f} s: {details.caused_by!r}")
+    cause = details.caused_by.__cause__ or details.caused_by
+    logger.warning(f"Retrying in {details.wait_for:.1f} s: {cause!r}")
 
 
 def create_client(transport: httpx2.BaseTransport | None = None) -> httpx2.Client:

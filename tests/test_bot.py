@@ -4,7 +4,7 @@ import httpx2
 import pytest
 import requests
 from mastodon import Mastodon
-from mastodon.errors import MastodonAPIError, MastodonServerError
+from mastodon.errors import MastodonAPIError, MastodonServerError, MastodonVersionError
 from requests.adapters import BaseAdapter
 
 from p3news.bot import choose_articles, extract_links, format_status, post_articles
@@ -214,6 +214,19 @@ def test_persistent_or_client_error_fails(create_article, status_code, error, at
 
     assert len(server.failures[endpoint]) == 5 - attempts
     assert server.posted == []
+
+
+@pytest.mark.parametrize("path", ["/api/v1/instance/", "/api/v2/instance/"])
+def test_unknown_version_of_mastodon_is_an_error(create_article, path):
+    server = MastodonServer([])
+    server.failures["GET", path] = [503] * 5
+    article = create_article(image_url="https://example.com/a.webp")
+
+    with pytest.raises(MastodonVersionError):
+        post_articles(connect(server), web(), [article], limit=1)
+
+    assert len(server.failures["GET", path]) == 2
+    assert (server.posted, server.uploads) == ([], 0)
 
 
 def test_edited_picture_is_uploaded_from_disk(create_article, tmp_path):
