@@ -10,6 +10,11 @@ HEADERS = {
     ),
 }
 
+# Shared by everything that talks to the network, waits roughly 1, 2 and 4 seconds
+RETRIES = {"attempts": 4, "wait_initial": 1}
+
+retry_web = stamina.retry(on=httpx2.HTTPError, **RETRIES)
+
 
 def create_client(transport: httpx2.BaseTransport | None = None) -> httpx2.Client:
     return httpx2.Client(
@@ -17,6 +22,6 @@ def create_client(transport: httpx2.BaseTransport | None = None) -> httpx2.Clien
     )
 
 
-@stamina.retry(on=httpx2.HTTPError, attempts=3)
+@retry_web
 def download(client: httpx2.Client, url: str) -> httpx2.Response:
     return client.get(url).raise_for_status()

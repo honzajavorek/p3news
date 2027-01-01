@@ -1,20 +1,27 @@
 import logging
-from io import BytesIO
 from operator import attrgetter
+from uuid import NAMESPACE_URL, uuid5
 
 import httpx2
+import stamina
 from bs4 import BeautifulSoup
 from mastodon import Mastodon
+from mastodon.errors import MastodonNetworkError, MastodonServerError
 from slugify import slugify
 
 from p3news.models import Article
 from p3news.portraits import MEDIA_TYPE
-from p3news.web import download
+from p3news.web import RETRIES, download
 
 
 logger = logging.getLogger(__name__)
 
 HASHTAGS = ["praha3", "zizkov", "zpravy"]
+
+# Mastodon.py itself waits when it hits the rate limit
+with_retries = stamina.RetryingCaller(**RETRIES).on(
+    (MastodonNetworkError, MastodonServerError)
+)
 
 
 def extract_links(html: str) -> set[str]:
@@ -41,9 +48,10 @@ def is_attachable(content_type: str) -> bool:
 
 
 def fetch_posted_urls(mastodon: Mastodon) -> set[str]:
+    account = with_retries(mastodon.me)
     # Mastodon returns at most 40 statuses per page, no matter the limit
-    first_page = mastodon.account_statuses(mastodon.me()["id"], limit=40)
-    statuses = mastodon.fetch_remaining(first_page)
+    first_page = with_retries(mastodon.account_statuses, account["id"], limit=40)
+    statuses = with_retries(mastodon.fetch_remaining, first_page)
     logger.info(f"Bot has {len(statuses)} statuses")
     return set().union(*(extract_links(status["content"]) for status in statuses))
 
@@ -55,19 +63,22 @@ def post_articles(
         logger.info(f"Posting {article.url}")
         media_ids = []
         if article.image_path:
-            media = mastodon.media_post(
-                BytesIO(article.image_path.read_bytes()), MEDIA_TYPE
+            media = with_retries(
+                mastodon.media_post, article.image_path.read_bytes(), MEDIA_TYPE
             )
             media_ids.append(media["id"])
         elif article.image_url:
             image = download(web, article.image_url)
             content_type = image.headers["Content-Type"]
             if is_attachable(content_type):
-                media = mastodon.media_post(BytesIO(image.content), content_type)
+                media = with_retries(mastodon.media_post, image.content, content_type)
                 media_ids.append(media["id"])
-        mastodon.status_post(
+        with_retries(
+            mastodon.status_post,
             format_status(article),
             language="cs",
             visibility="public",
             media_ids=media_ids,
+            # A retry after a lost response mustn't post the article twice
+            idempotency_key=str(uuid5(NAMESPACE_URL, article.url)),
         )
