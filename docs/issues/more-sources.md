@@ -1,5 +1,7 @@
 # Sources that could be added
 
+Before adding Ulita or re-enabling Nová Trojka, [decide how to cover websites for children and families](kids-and-families.md).
+
 An unfinished rewrite had scrapers for the following sources. They never ran in production and were removed on 2026-12-25 (last present in commit `7df134c`). State of the sources on that day:
 
 - **bezpecnost.praha.eu** (fires, accidents, burst pipes): works. The endpoint returns JSON where events have `administrativeDistrict`, 5 of 92 events in a month were in Praha 3. Before adding it, decide whether the bot should post incidents at all: it posts one article a day, with a delay, and most of the events are over within hours.
