@@ -1,0 +1,20 @@
+name: probe
+
+on:
+  push:
+    branches: [claude/serene-hamilton-okxibn]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        offset: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv run --locked --no-dev --with curl_cffi python probe/probe.py ${{ matrix.offset }}
