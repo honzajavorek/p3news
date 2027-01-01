@@ -12,12 +12,17 @@ from PIL import Image
 from p3news import cli
 from p3news.dates import PRAGUE
 from p3news.pages import article_path, page_picture_path
+from p3news.sources import munipolis
 from p3news.web import create_client
 
 
 BOARD = "https://praha3.munipolis.cz"
 IMAGE = "https://timeline-storage.munipolis.com/images/timeline/3209/2/1.jpg"
 TODAY = date(2026, 12, 30)
+
+
+def test_munipolis_is_disabled():
+    assert munipolis not in cli.SOURCES.values()
 
 
 def post(number=1, **changes):
@@ -72,7 +77,7 @@ def client_for(posts, status=200):
 
 def fetch(posts):
     with client_for(posts) as client:
-        return cli.fetch_articles(client, cli.SOURCES["munipolis"], TODAY, 0)
+        return cli.fetch_articles(client, munipolis, TODAY, 0)
 
 
 def test_fetches_current_news_in_prague_time():
@@ -132,7 +137,7 @@ def test_refused_request_is_retried_with_fresh_token(failing_path):
 
 def build(tmp_path, monkeypatch, posts, status=200):
     monkeypatch.setattr(cli, "create_client", lambda: client_for(posts, status))
-    monkeypatch.setattr(cli, "SOURCES", {"munipolis": cli.SOURCES["munipolis"]})
+    monkeypatch.setattr(cli, "SOURCES", {"munipolis": munipolis})
     monkeypatch.setattr(cli, "CALENDARS", {})
     feed = tmp_path / "site" / "feed.xml"
     queue = tmp_path / "articles.json"

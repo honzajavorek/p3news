@@ -10,7 +10,6 @@ from p3news.sources import (
     aktualne,
     drbna,
     mestemnakole,
-    munipolis,
     praha3,
     prahain,
     zdopravy,
@@ -44,7 +43,7 @@ class InlineSource(Protocol):
 # The slugs are in URLs of articles on the website, so renaming breaks links
 SOURCES: dict[str, Source | InlineSource] = {
     "praha3": praha3,
-    "munipolis": munipolis,
+    # munipolis is disabled, see docs/issues/munipolis.md
     # novatrojka is disabled, see docs/issues/more-sources.md
     "zdopravy": zdopravy,
     "mestemnakole": mestemnakole,
