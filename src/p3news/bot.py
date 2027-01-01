@@ -6,7 +6,11 @@ import httpx2
 import stamina
 from bs4 import BeautifulSoup
 from mastodon import Mastodon
-from mastodon.errors import MastodonNetworkError, MastodonServerError
+from mastodon.errors import (
+    MastodonNetworkError,
+    MastodonServerError,
+    MastodonVersionError,
+)
 from slugify import slugify
 
 from p3news.models import Article
@@ -20,7 +24,7 @@ HASHTAGS = ["praha3", "zizkov", "zpravy"]
 
 # Mastodon.py itself waits when it hits the rate limit
 with_retries = stamina.RetryingCaller(**RETRIES).on(
-    (MastodonNetworkError, MastodonServerError)
+    (MastodonNetworkError, MastodonServerError, MastodonVersionError)
 )
 
 
@@ -59,6 +63,8 @@ def fetch_posted_urls(mastodon: Mastodon) -> set[str]:
 def post_articles(
     mastodon: Mastodon, web: httpx2.Client, articles: list[Article], limit: int
 ) -> None:
+    # Otherwise the first upload does this, and on failure assumes version 1.0.0
+    with_retries(mastodon.retrieve_mastodon_version, fail_hard=True)
     for article in choose_articles(articles, fetch_posted_urls(mastodon), limit):
         logger.info(f"Posting {article.url}")
         media_ids = []

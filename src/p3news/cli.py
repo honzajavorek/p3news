@@ -5,6 +5,7 @@ from pathlib import Path
 
 import click
 import httpx2
+import stamina
 from mastodon import Mastodon
 from pydantic import TypeAdapter
 
@@ -27,7 +28,7 @@ from p3news.pages import (
 from p3news.pictures import optimize_picture
 from p3news.portraits import MEDIA_TYPE, draw_portrait, read_photo
 from p3news.sources import SOURCES, InlineSource, Source
-from p3news.web import HEADERS, create_client, download
+from p3news.web import HEADERS, create_client, download, log_retry
 
 
 logger = logging.getLogger(__name__)
@@ -52,6 +53,7 @@ def main():
     """Prague 3 news aggregator"""
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     logging.getLogger("httpx2").setLevel(logging.WARNING)
+    stamina.instrumentation.set_on_retry_hooks([log_retry])
 
 
 @main.command()
@@ -323,6 +325,7 @@ def post(articles_path: Path, limit: int, server_url: str, access_token: str):
         api_base_url=server_url,
         user_agent=HEADERS["User-Agent"],
         access_token=access_token,
+        request_timeout=30,  # the default is 5 minutes
     )
     with create_client() as client:
         post_articles(mastodon, client, articles, limit)

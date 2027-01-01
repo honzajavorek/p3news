@@ -144,6 +144,8 @@ def test_image_is_attached_unless_svg(create_article, content_type, uploads):
 @pytest.mark.parametrize(
     "endpoint",
     [
+        ("GET", "/api/v1/instance/"),
+        ("GET", "/api/v2/instance/"),
         ("GET", "/api/v1/accounts/verify_credentials"),
         ("GET", "/api/v1/accounts/1/statuses"),
         ("POST", "/api/v2/media"),
@@ -160,6 +162,21 @@ def test_failed_request_is_retried(create_article, endpoint, failure):
     assert server.failures[endpoint] == []
     assert len(server.posted) == 1
     assert all(b"image" in body for body in server.upload_bodies)
+
+
+@pytest.mark.parametrize("failure", [503, None])
+def test_failed_upload_of_edited_picture_is_retried(create_article, tmp_path, failure):
+    path = tmp_path / "a.webp"
+    path.write_bytes(b"edited")
+    server = MastodonServer([])
+    server.failures["POST", "/api/v2/media"] = [failure]
+    article = create_article(image_url="https://example.com/a.webp", image_path=path)
+
+    post_articles(connect(server), failing_web(), [article], limit=1)
+
+    assert server.failures["POST", "/api/v2/media"] == []
+    assert b"edited" in server.upload_bodies[-1]
+    assert server.posted_media_ids == [["3000"]]
 
 
 def test_failed_next_page_of_statuses_is_retried(create_article):

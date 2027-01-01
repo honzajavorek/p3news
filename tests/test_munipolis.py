@@ -219,5 +219,7 @@ def test_failed_timeline_is_reported_without_token(tmp_path, monkeypatch, caplog
 
     assert result.exit_code == 1
     assert "Failed sources: munipolis" in result.output
+    assert "Retrying in" in caplog.text
+    assert "403 Forbidden" in caplog.text
     assert "guest-token" not in caplog.text
     assert not feed.exists()

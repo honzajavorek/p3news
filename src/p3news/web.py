@@ -1,5 +1,11 @@
+import logging
+
 import httpx2
 import stamina
+from stamina.instrumentation import RetryDetails
+
+
+logger = logging.getLogger(__name__)
 
 
 HEADERS = {
@@ -10,10 +16,15 @@ HEADERS = {
     ),
 }
 
-# Shared by everything that talks to the network, waits roughly 1, 2 and 4 seconds
-RETRIES = {"attempts": 4, "wait_initial": 1}
+# Shared by everything that talks to the network, waits roughly 1, 2 and 4 seconds.
+# Without a total timeout, as that would prevent retries of slow requests
+RETRIES = {"attempts": 4, "wait_initial": 1, "timeout": None}
 
 retry_web = stamina.retry(on=httpx2.HTTPError, **RETRIES)
+
+
+def log_retry(details: RetryDetails) -> None:
+    logger.warning(f"Retrying in {details.wait_for:.1f} s: {details.caused_by!r}")
 
 
 def create_client(transport: httpx2.BaseTransport | None = None) -> httpx2.Client:
