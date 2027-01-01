@@ -9,12 +9,13 @@ permissions:
 
 jobs:
   probe:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        offset: [0, 1, 2, 3]
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        n: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
-      - run: uv run --locked --no-dev --with curl_cffi python probe/probe.py ${{ matrix.offset }}
+      - run: uv run --locked --no-dev python probe/probe.py
